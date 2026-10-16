@@ -3,6 +3,7 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.idea/Microservice.iml" filepath="$PROJECT_DIR$/.idea/Microservice.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/validation-service.iml" filepath="$PROJECT_DIR$/.idea/validation-service.iml" />
     </modules>
   </component>
 </project>

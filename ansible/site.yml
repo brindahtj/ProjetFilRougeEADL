@@ -1,0 +1,35 @@
+- name: Deployer le frontal web UrbanHub
+  hosts: web
+  become: true
+ 
+  vars:
+    paquet_web: nginx
+    port_ecoute: 80
+ 
+  tasks:
+    - name: Installer le serveur web
+      ansible.builtin.apt:
+        name: "{{ paquet_web }}"
+        state: present
+        # update_cache retire : pas d acces reseau sur urbanhub-app (internal: true)
+        # nginx est deja present dans la golden image
+ 
+    - name: Deposer la page d accueil UrbanHub
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: /var/www/html/index.html
+        owner: www-data
+        mode: "0644"
+      notify: Recharger le serveur web
+ 
+    - name: Garantir le service au demarrage
+      ansible.builtin.service:
+        name: "{{ paquet_web }}"
+        state: started
+        enabled: true
+ 
+  handlers:
+    - name: Recharger le serveur web
+      ansible.builtin.service:
+        name: "{{ paquet_web }}"
+        state: reloaded

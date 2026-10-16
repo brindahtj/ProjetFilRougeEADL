@@ -228,10 +228,6 @@ root@10.99.0.2's password:
 Welcome to Alpine!
 ```
 
-📷 *[Capture d'écran à insérer ici : session SSH complète + `hostname` +
-`ip addr show wg0` pour prouver que la connexion transite bien par
-l'interface wg0]*
-
 **Validation** : la connexion SSH aboutit sur l'adresse `10.99.0.2`, qui
 n'existe que sur l'interface virtuelle `wg0` (pas une IP réseau Docker
 classique) — preuve que le trafic SSH transite bien à travers le tunnel

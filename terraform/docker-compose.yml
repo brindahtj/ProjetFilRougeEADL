@@ -1,18 +1,14 @@
 networks:
   urbanhub-front:
     driver: bridge
-    name: urbanhub-front
   urbanhub-app:
     driver: bridge
-    internal: true
-    name: urbanhub-app
+    internal: true      # aucun accès direct depuis l'extérieur du VPS
   urbanhub-db:
     driver: bridge
-    internal: true
-    name: urbanhub-db
+    internal: true      # base isolée, accessible uniquement par les services qui en ont besoin
   urbanhub-monitoring:
     driver: bridge
-    name: urbanhub-monitoring
 services:
   postgres:
     image: postgres:16
@@ -49,7 +45,7 @@ services:
       start_period: 120s
     networks: [urbanhub-app]
   simulator:
-    build: ./sensor-simulator
+    build: ../sensor-simulator
     container_name: urbanhub_simulator
     environment:
       RABBITMQ_USER: ${RABBITMQ_USER}
@@ -78,10 +74,9 @@ services:
     networks: [urbanhub-app, urbanhub-db]
 
   ingestion:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-ingestion-service:latest
     build:
-      context: ./services/ingestion-service
-      dockerfile: Dockerfile
+      context: ../services/ingestion-service
+      dockerfile: ../services/ingestion-service/Dockerfile
     environment:
       RABBITMQ_USER: ${RABBITMQ_USER}
       RABBITMQ_PASS: ${RABBITMQ_PASS}
@@ -102,10 +97,9 @@ services:
     networks: [urbanhub-app, urbanhub-front]
 
   validation:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-validation-service:latest
     build:
-      context: ./services/validation-service
-      dockerfile: Dockerfile
+      context: ../services/validation-service
+      dockerfile: ../services/validation-service/Dockerfile
     environment:
       RABBITMQ_HOST: ${RABBITMQ_HOST}
       RABBITMQ_PORT: ${RABBITMQ_PORT}
@@ -122,10 +116,9 @@ services:
     networks: [urbanhub-app]
 
   notification:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-notification-service:latest
     build:
-      context: ./services/notification-service
-      dockerfile: Dockerfile
+      context: ../services/notification-service
+      dockerfile: ../services/notification-service/Dockerfile
     container_name: notification_service
     environment:
       RABBITMQ_HOST: rabbitmq
@@ -135,10 +128,9 @@ services:
     networks: [urbanhub-app, urbanhub-front]   # front pour sortir vers le CSU externe
 
   association:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-association-service:latest
     build:
-      context: ./services/association-service
-      dockerfile: Dockerfile
+      context: ../services/association-service
+      dockerfile: ../services/association-service/Dockerfile
     environment:
       RABBITMQ_HOST: rabbitmq
     depends_on:
@@ -147,10 +139,9 @@ services:
     command: python -m src.subcriber
     networks: [urbanhub-app]
   analyse:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-analyse-service:latest
     build:
-      context: ./services/analyse-service
-      dockerfile: Dockerfile
+      context: ../services/analyse-service
+      dockerfile: ../services/analyse-service/Dockerfile
     environment:
       RABBITMQ_HOST: rabbitmq
       POSTGRES_HOST: postgres
@@ -165,10 +156,9 @@ services:
     networks: [urbanhub-app, urbanhub-db]
 
   detection:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-detection-service:latest
     build:
-      context: ./services/detection-service
-      dockerfile: Dockerfile
+      context: ../services/detection-service
+      dockerfile: ../services/detection-service/Dockerfile
     environment:
       RABBITMQ_HOST: rabbitmq
       REFERENTIAL_URL: http://referential:8001
@@ -180,10 +170,9 @@ services:
     networks: [urbanhub-app]
     command: python -m src.consumer
   referential:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-referential-service:latest
     build:
-      context: ./services/referential-service
-      dockerfile: Dockerfile
+      context: ../services/referential-service
+      dockerfile: ../services/referential-service/Dockerfile
     container_name: referential_service
     ports:
       - "8001:8001"
@@ -263,30 +252,8 @@ services:
       - "4317:4317"   # OTLP gRPC (utilisé par ingestion-service)
 
     networks: [urbanhub-monitoring, urbanhub-app]
-  terraform:
-    build:
-      context: ./terraform
-    environment:
-    - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
-    - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-    - AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN}  
-    volumes:
-      - ./terraform:/terraform
-      - ./ansible:/ansible      # local_file ecrit l inventaire ici
-      - ~/.ssh/id_ed25519.pub:/root/.ssh/id_ed25519.pub:ro
-      - ${XDG_RUNTIME_DIR:-/run/user/1034}/docker.sock:/var/run/docker.sock
-    working_dir: /terraform
-    networks: [urbanhub-front]
 
 
-  ansible:
-    build:
-      context: ./ansible
-    volumes:
-      - ./ansible:/ansible
-      - ~/.ssh:/root/.ssh:ro
-    working_dir: /ansible
-    networks: [urbanhub-app]
 volumes:
   postgres_data:
   rabbitmq_data:

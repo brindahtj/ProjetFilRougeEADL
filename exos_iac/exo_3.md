@@ -60,7 +60,7 @@ status:
 	docker compose run --rm ansible ansible -i inventory/urbanhub.ini -m ping all
 ```
  
-### 2.4 Ajustements `docker-compose.yml` nécessaires à l'enchaînement
+### 2.4 Ajustements `../terraform/docker-compose.yml` nécessaires à l'enchaînement
  
 | Service | Ajustement | Raison |
 |---|---|---|
@@ -166,4 +166,3 @@ Les 3 ressources (image, conteneur, fichier d'inventaire) sont supprimées ensem
 À chaque `docker_container.web` recréé, `local_file.inventaire` en dépend directement (référence `docker_container.web.network_data[0].ip_address`) et se régénère automatiquement au prochain `apply`. Le contenu de `ansible/inventory/urbanhub.ini` a été vérifié identique à la sortie de `terraform output -raw ip_privee` sans aucune intervention manuelle — la règle d'or du support (*"Ne jamais recopier une IP à la main : elle change à chaque recréation"*) est respectée.
  
 
- 
