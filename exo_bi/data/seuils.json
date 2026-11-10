@@ -1,0 +1,93 @@
+[
+  {
+    "id": 0,
+    "key": "no2_warning",
+    "value": 50,
+    "pollutant": "no2",
+    "metric": "concentration",
+    "unit": "µg/m3",
+    "description": "Ancien seuil warning no2",
+    "version": 0,
+    "active": false,
+    "created_at": "2026-08-04T00:00:00Z",
+    "updated_at": "2026-11-02T00:00:00Z"
+  },
+  {
+    "id": 1,
+    "key": "no2_warning",
+    "value": 40,
+    "pollutant": "no2",
+    "metric": "concentration",
+    "unit": "µg/m3",
+    "description": "Seuil warning no2",
+    "version": 1,
+    "active": true,
+    "created_at": "2026-11-02T00:00:00Z",
+    "updated_at": "2026-11-02T00:00:00Z"
+  },
+  {
+    "id": 2,
+    "key": "no2_critical",
+    "value": 90,
+    "pollutant": "no2",
+    "metric": "concentration",
+    "unit": "µg/m3",
+    "description": "Seuil critical no2",
+    "version": 1,
+    "active": true,
+    "created_at": "2026-11-02T00:00:00Z",
+    "updated_at": "2026-11-02T00:00:00Z"
+  },
+  {
+    "id": 3,
+    "key": "pm10_warning",
+    "value": 45,
+    "pollutant": "pm10",
+    "metric": "concentration",
+    "unit": "µg/m3",
+    "description": "Seuil warning pm10",
+    "version": 1,
+    "active": true,
+    "created_at": "2026-11-02T00:00:00Z",
+    "updated_at": "2026-11-02T00:00:00Z"
+  },
+  {
+    "id": 4,
+    "key": "pm10_critical",
+    "value": 90,
+    "pollutant": "pm10",
+    "metric": "concentration",
+    "unit": "µg/m3",
+    "description": "Seuil critical pm10",
+    "version": 1,
+    "active": true,
+    "created_at": "2026-11-02T00:00:00Z",
+    "updated_at": "2026-11-02T00:00:00Z"
+  },
+  {
+    "id": 5,
+    "key": "pm25_warning",
+    "value": 22,
+    "pollutant": "pm25",
+    "metric": "concentration",
+    "unit": "µg/m3",
+    "description": "Seuil warning pm25",
+    "version": 1,
+    "active": true,
+    "created_at": "2026-11-02T00:00:00Z",
+    "updated_at": "2026-11-02T00:00:00Z"
+  },
+  {
+    "id": 6,
+    "key": "pm25_critical",
+    "value": 50,
+    "pollutant": "pm25",
+    "metric": "concentration",
+    "unit": "µg/m3",
+    "description": "Seuil critical pm25",
+    "version": 1,
+    "active": true,
+    "created_at": "2026-11-02T00:00:00Z",
+    "updated_at": "2026-11-02T00:00:00Z"
+  }
+]

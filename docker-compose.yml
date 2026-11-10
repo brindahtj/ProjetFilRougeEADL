@@ -13,14 +13,18 @@ networks:
   urbanhub-monitoring:
     driver: bridge
     name: urbanhub-monitoring
+  urbanhub-dw:
+    driver: bridge
+    internal: true
+    name: urbanhub-dw
 services:
   postgres:
     image: postgres:16
     container_name: urbanhub_postgres
     environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: urbanhub
-      POSTGRES_USER: urbanhub_user
-      POSTGRES_PASSWORD: urbanhub_password
     ports:
       - "5438:5432"
     volumes:
@@ -30,7 +34,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    networks: [urbanhub-db]
+    networks: [urbanhub-db, urbanhub-front]
 
   rabbitmq:
     image: rabbitmq:3.13-management
@@ -287,9 +291,27 @@ services:
       - ~/.ssh:/root/.ssh:ro
     working_dir: /ansible
     networks: [urbanhub-app]
+  postgres_dw:
+    image: postgres:16
+    container_name: urbanhub_postgres_dw
+    environment:
+      POSTGRES_DB: entrepot
+      POSTGRES_USER: ${DW_USER}
+      POSTGRES_PASSWORD: ${DW_PASSWORD}
+    ports:
+      - "5439:5432"
+    volumes:
+      - postgres_dw_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DW_USER} -d entrepot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [urbanhub-dw, urbanhub-front]
 volumes:
   postgres_data:
   rabbitmq_data:
   grafana-data:
   ingestion_logs:
   es_data:
+  postgres_dw_data:
