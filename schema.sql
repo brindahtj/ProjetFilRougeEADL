@@ -1,3 +1,4 @@
+-- Schema.SQL
 --
 -- PostgreSQL database dump
 --

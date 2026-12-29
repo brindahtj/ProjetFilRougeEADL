@@ -2,20 +2,19 @@ name: CI/CD DevSecOps Pipeline
 
 on:
   push:
-    branches: [main, staging, branch-brinda]
+    branches: [main, branch-brinda]
     paths:
       - 'services/analyse-service/**'
-      - '.github/workflows/ci.yml'
+      - '.github/workflows/ci-analyse-service.yml'
   pull_request:
-    branches: [main, staging, branch-brinda]
+    branches: [main, branch-brinda]
     paths:
       - 'services/analyse-service/**'
-      - '.github/workflows/ci.yml'
+      - '.github/workflows/ci-analyse-service.yml'
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: /projetfilrougeeadl
-
+  IMAGE_NAME: brindahtj/projetfilrougeeadl-analyse-service
 jobs:
   # ==========================================
   # 1. LINT, TESTS & COVERAGE (PYTHON)
@@ -98,7 +97,7 @@ jobs:
   # 4. BUILD, CONTAINER SCAN, PUSH & COSIGN
   # ==========================================
   build-and-push:
-    needs: [quality-and-tests, sast, sca-and-secrets]
+    needs: [ quality-and-tests, sast, sca-and-secrets ]
     runs-on: ubuntu-latest
 
     permissions:
@@ -125,7 +124,7 @@ jobs:
         with:
           image-ref: '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:test'
           severity: 'CRITICAL'
-          ignore-unfixed: true # on va ignorer les vulnérabilités pour lesquelles aucun correctif n'existe encore, sinon un distroless aurait pu être interessant
+          ignore-unfixed: true
           exit-code: '1'
 
       - name: Log in to GHCR
@@ -135,6 +134,17 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # --- NOUVELLE ÉTAPE ---
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      # --- ÉTAPE MODIFIÉE ---
       - name: Build and Push Final Image
         id: build-publish
         uses: docker/build-push-action@v5
@@ -142,7 +152,8 @@ jobs:
           context: services/analyse-service
           file: services/analyse-service/Dockerfile
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
 
       - name: Install Cosign
         uses: sigstore/cosign-installer@v3.3.0

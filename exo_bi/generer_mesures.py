@@ -86,6 +86,7 @@ def main():
                 mesures.append({
                     "type": "pollution", "city": CITY, "zone": zone,
                     "pollutant": nom, "value": valeur_brute, "unit": p["unit"],
+                    "traffic_mean": round(q_moyen, 1),
                     "latitude": z["lat"], "longitude": z["lon"],
                     "timestamp": iso(t),
                 })

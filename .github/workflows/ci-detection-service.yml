@@ -5,16 +5,16 @@ on:
     branches: [main, staging, branch-brinda]
     paths:
       - 'services/detection-service/**'
-      - '.github/workflows/ci.yml'
+      - '.github/workflows/ci-detection-service.yml'
   pull_request:
     branches: [main, staging, branch-brinda]
     paths:
       - 'services/detection-service/**'
-      - '.github/workflows/ci.yml'
+      - '.github/workflows/ci-detection-service.yml'
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: /projetfilrougeeadl
+  IMAGE_NAME: brindahtj/projetfilrougeeadl-detection-service
 
 jobs:
   # ==========================================

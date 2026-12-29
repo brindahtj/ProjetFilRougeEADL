@@ -83,7 +83,7 @@ ansible_ssh_private_key_file=/root/.ssh/id_ed25519
 ansible_ssh_common_args='-o StrictHostKeyChecking=accept-new'
 ```
  
-### 2.4 Golden image mise à jour — `terraform/image/Dockerfile`
+### 2.4 Golden image mise à jour — `../terraform/image/Dockerfile`
  
 ```dockerfile
 FROM debian:12-slim
@@ -205,7 +205,7 @@ docker rmi urbanhub-golden-web:v1
 | `../terraform/docker-compose.yml` | Socket Docker rootless · montage `./ansible` sur le service `terraform` · réseau `urbanhub-app` retiré du service `terraform` |
 | `terraform/main.tf` | Ajout explicite de `dockerfile = ...` dans le bloc `build` |
 | `terraform/templates/inventory.tfpl` | Renommé en `inventory.tftpl` (contenu inchangé) |
-| `terraform/image/Dockerfile` | Ajout de `nginx` et `python3-apt` |
+| `../terraform/image/Dockerfile` | Ajout de `nginx` et `python3-apt` |
  
 ## 5. État vérifié après correction
  

@@ -82,7 +82,7 @@ services:
     networks: [urbanhub-app, urbanhub-db]
 
   ingestion:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-ingestion-service:latest
+    image:  ghcr.io/brindahtj/projetfilrougeeadl-ingestion-service
     build:
       context: ./services/ingestion-service
       dockerfile: Dockerfile
@@ -106,7 +106,7 @@ services:
     networks: [urbanhub-app, urbanhub-front]
 
   validation:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-validation-service:latest
+    image:  ghcr.io/brindahtj/projetfilrougeeadl-validation-service
     build:
       context: ./services/validation-service
       dockerfile: Dockerfile
@@ -126,7 +126,7 @@ services:
     networks: [urbanhub-app]
 
   notification:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-notification-service:latest
+    image:  ghcr.io/brindahtj/projetfilrougeeadl-notification-service
     build:
       context: ./services/notification-service
       dockerfile: Dockerfile
@@ -139,7 +139,7 @@ services:
     networks: [urbanhub-app, urbanhub-front]   # front pour sortir vers le CSU externe
 
   association:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-association-service:latest
+    image:  ghcr.io/brindahtj/projetfilrougeeadl-association-service
     build:
       context: ./services/association-service
       dockerfile: Dockerfile
@@ -151,7 +151,7 @@ services:
     command: python -m src.subcriber
     networks: [urbanhub-app]
   analyse:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-analyse-service:latest
+    image:  ghcr.io/brindahtj/projetfilrougeeadl-analyse-service
     build:
       context: ./services/analyse-service
       dockerfile: Dockerfile
@@ -169,7 +169,7 @@ services:
     networks: [urbanhub-app, urbanhub-db]
 
   detection:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-detection-service:latest
+    image:  ghcr.io/brindahtj/projetfilrougeeadl-detection-service
     build:
       context: ./services/detection-service
       dockerfile: Dockerfile
@@ -184,7 +184,7 @@ services:
     networks: [urbanhub-app]
     command: python -m src.consumer
   referential:
-    image:  ghcr.io/brindahtj/projetfilrougeeadl-referential-service:latest
+    image:  ghcr.io/brindahtj/projetfilrougeeadl-referential-service
     build:
       context: ./services/referential-service
       dockerfile: Dockerfile

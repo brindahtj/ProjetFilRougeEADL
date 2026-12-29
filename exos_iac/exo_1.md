@@ -71,7 +71,7 @@ networks:
     name: urbanhub-app
 ```
  
-### 2.3 Golden image (`terraform/image/Dockerfile`)
+### 2.3 Golden image (`../terraform/image/Dockerfile`)
  
 Image Debian minimale avec `sshd`, Python 3 (requis par Ansible) et la clé publique injectée en `authorized_keys`, conformément au principe *"une image = un rôle métier unique"* du support :
  

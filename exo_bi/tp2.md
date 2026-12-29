@@ -11,19 +11,39 @@
 | Résultats de validation | événements RabbitMQ 3.13 | state NORMAL/CRITICAL, aberrant, errors | idem | au fil de l'eau |
 | Alertes | événements RabbitMQ 3.13 | type, level WARNING/CRITICAL, zone, valeur, seuil | à l'événement | à l'événement |
 
+Service	Technologie / source	Utilité décisionnelle
+Simulator	Python	Génération des mesures de trafic et pollution
+Ingestion	RabbitMQ	Réception et acheminement des mesures
+Validation	RabbitMQ	Validation des mesures
+Referential	PostgreSQL	Référentiels et seuils
+Analyse	PostgreSQL	Données exploitées pour les analyses
+Detection	RabbitMQ / Referential	Détection des dépassements de seuil
+Notification	RabbitMQ	Notifications et alertes
+Association	RabbitMQ	Traitement des événements
 
+Architecture de stockage :
+- Base source : urbanhub.
+- Moteur source : PostgreSQL 16.
+- Base cible : entrepot.
+- Moteur cible : PostgreSQL 16.
+- Migration : homogène, car le moteur reste PostgreSQL.
+- Outil de migration envisagé : Python avec psycopg2 ou psycopg.
 ## 2. Trois questions de décision
 
-1. Quelles zones dépassent les seuils de pollution, pour quel polluant, et à quelles heures ?
-2. Le trafic est-il corrélé aux pics de pollution, par zone et par fenêtre horaire ?
-3. Combien d'alertes WARNING et CRITICAL par type et par zone, et quelle part des mesures est rejetée à la validation ?
+#### Question 1 — Corrélation
+Existe-t-il une corrélation entre le volume de trafic routier et la concentration de polluants (NO2, PM10 et PM2.5) dans les différentes zones de Paris ?
+#### Question 2 — Analyse temporelle
+Quelles sont les zones et les périodes horaires qui enregistrent les concentrations de pollution les plus élevées, notamment pendant les heures de pointe ?
+#### Question 3 — Identification des zones à risque
+Quelles zones dépassent les seuils d'alerte de pollution et ces dépassements sont-ils associés à un trafic routier important ?
 
 ## 3. Migration vers PostgreSQL
-
-| Source | Type | Outil pressenti |
-|---|---|---|
-| `thresholds`, `correlations` | **Homogène** (PostgreSQL vers PostgreSQL) | `COPY` / `pg_dump` |
-| Mesures, validations, alertes (RabbitMQ) | **Hétérogène** (messages vers fichiers puis tables) | consommateur Python (file dédiée) vers S3 bronze, puis SQL |
+Notre architecture utilise PostgreSQL comme système de gestion de bases de données pour les services UrbanHub. 
+Les données sont centralisées dans une base source commune appelée urbanhub. 
+Nous créons une base décisionnelle distincte appelée entrepot, également sous PostgreSQL 16.
+La migration est donc homogène, puisque le moteur de stockage reste identique. 
+Les données utiles sont extraites de la base source, transformées afin de respecter le modèle dimensionnel, puis chargées dans l'entrepôt. 
+Cette architecture permet de séparer les opérations applicatives des analyses décisionnelles.
 
 
 ```mermaid
@@ -49,7 +69,6 @@ flowchart TB
 
   DW[("PostgreSQL 16 entrepôt : schéma en étoile")]
   PBI["Power BI Desktop"]
-  XLS["Excel"]
   CSU["CSU externe"]
 
   CAP -- "mesures JSON, HTTP" --> ING
@@ -71,7 +90,6 @@ flowchart TB
   BRZ -- "nettoyage et typage, quotidien, Python" --> SLV
   SLV -- "faits et dimensions, quotidien, SQL" --> DW
   DW -- "lecture seule, rôle analyste, import" --> PBI
-  DW -- "lecture seule, rôle analyste, Power Query" --> XLS
 
   Q1(["Qualité : validation à l'entrée, contrôles de schéma bronze vers argent, tests de non-nullité et d'unicité sur l'entrepôt"])
   S1(["Sécurité : réseaux internal, rôle analyste en lecture seule, secrets dans .env, accès S3 limité au bucket et chiffré"])
@@ -88,8 +106,4 @@ flowchart TB
 
 ## 6. Pourquoi cette architecture
 
-1. L'organisation est **centrée sur les données** : une seule base `urbanhub` partagée (seuils et corrélations), sans base par service.
-2. Elle est complétée par de l'**événementiel** : RabbitMQ porte toutes les mesures, validations et alertes, et n'en garde aucune trace.
-3. Ce qu'imposent mes services : ces événements disparaissent à la consommation, donc il faut les copier en bronze S3 pour conserver un historique.
-4. Le lac garde le brut rejouable, l'argent nettoie, l'entrepôt modélise (faits : pollution, trafic, alerte, corrélation ; dimensions : zone, polluant, section, seuil, temps) pour répondre aux trois questions.
-5. L'entrepôt est un PostgreSQL séparé : même moteur que la source (migration homogène simple) et lecture seule pour Power BI et Excel.
+Notre architecture est orientée données, car elle centralise les informations utiles aux analyses décisionnelles dans un entrepôt dédié. Les services UrbanHub conservent leur rôle opérationnel et continuent de produire et traiter les mesures. La migration est homogène puisque les bases source et cible utilisent PostgreSQL. Le Data Lake S3 permet de conserver les données brutes et les données transformées. Enfin, l'entrepôt PostgreSQL fournit un modèle structuré et optimisé pour Power BI et Excel, afin d'étudier la relation entre trafic et pollution.

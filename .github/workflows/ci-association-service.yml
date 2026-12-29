@@ -5,16 +5,16 @@ on:
     branches: [main, staging, branch-brinda]
     paths:
       - 'services/association-service/**'
-      - '.github/workflows/ci.yml'
+      - '.github/workflows/ci-association-service.yml'
   pull_request:
     branches: [main, staging, branch-brinda]
     paths:
       - 'services/association-service/**'
-      - '.github/workflows/ci.yml'
+      - '.github/workflows/ci-association-service.yml'
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: /projetfilrougeeadl
+  IMAGE_NAME: brindahtj/projetfilrougeeadl-association-service
 
 jobs:
   # ==========================================
