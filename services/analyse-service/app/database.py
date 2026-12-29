@@ -1,9 +1,9 @@
+import math
+from statistics import mean
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from statistics import mean
 from .models import Base, CorrelationORM
 from .config import DATABASE_URL
-import math
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine)
@@ -52,7 +52,7 @@ def save_correlation(
         db.close()
 
 
-def get_correlations(city: str = None, zone: str = None, limit: int = 100):
+def get_correlations(city: str = None, zone: str | None = None, limit: int = 100):
     """Récupère les corrélations."""
     db = SessionLocal()
     try:

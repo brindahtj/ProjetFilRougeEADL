@@ -1,7 +1,5 @@
-# services/analyse-service/app/models.py
-from pydantic import BaseModel
-from typing import Optional
 from datetime import datetime
+from pydantic import BaseModel
 from sqlalchemy import Column, Integer, String, Float, DateTime
 from sqlalchemy.ext.declarative import declarative_base
 
@@ -25,11 +23,11 @@ class CorrelationORM(Base):
 class CorrelationResponse(BaseModel):
     id: int
     city: str
-    zone: Optional[str]
+    zone: str | None
     pollution_avg: float
     traffic_avg: float
-    correlation_value: Optional[float] = None
-    sample_size: Optional[int] = None
+    correlation_value: float | None = None
+    sample_size: int | None = None
     time_window: str
     created_at: datetime
 

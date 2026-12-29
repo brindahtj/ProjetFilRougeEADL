@@ -1,12 +1,12 @@
-import logging
-import pika
 import json
-from fastapi import FastAPI
+import logging
 from contextlib import asynccontextmanager
+from typing import list
+import pika
+from fastapi import FastAPI
 from .config import RABBITMQ_HOST, RABBITMQ_USER, RABBITMQ_PASS, EXCHANGE
 from .database import save_correlation, get_correlations
 from .models import CorrelationResponse
-from typing import List
 
 log = logging.getLogger("analyse")
 logging.basicConfig(level=logging.INFO)
@@ -70,21 +70,23 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/correlations", response_model=List[CorrelationResponse])
-def get_all_correlations(city: str = None, zone: str = None, limit: int = 100):
+@app.get("/correlations", response_model=list[CorrelationResponse])
+def get_all_correlations(
+    city: str | None = None, zone: str | None = None, limit: int = 100
+):
     """Récupère les corrélations pollution-trafic calculées."""
     correlations = get_correlations(city=city, zone=zone, limit=limit)
     return correlations
 
 
-@app.get("/correlations/{city}", response_model=List[CorrelationResponse])
-def get_city_correlations(city: str, zone: str = None, limit: int = 50):
+@app.get("/correlations/{city}", response_model=list[CorrelationResponse])
+def get_city_correlations(city: str, zone: str | None = None, limit: int = 50):
     """Récupère les corrélations pour une ville."""
     correlations = get_correlations(city=city, zone=zone, limit=limit)
     return correlations
 
 
-@app.get("/correlations/{city}/{zone}", response_model=List[CorrelationResponse])
+@app.get("/correlations/{city}/{zone}", response_model=list[CorrelationResponse])
 def get_zone_correlations(city: str, zone: str, limit: int = 50):
     """Récupère les corrélations pour une zone."""
     correlations = get_correlations(city=city, zone=zone, limit=limit)

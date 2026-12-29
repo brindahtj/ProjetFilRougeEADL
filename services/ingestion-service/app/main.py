@@ -16,7 +16,6 @@ from .config import (
     RABBITMQ_PASS,
     RABBITMQ_PORT,
     RABBITMQ_QUEUE,
-
 )
 from .exceptions import InvalidSensorIdError, MetricValidationError
 from .schemas import SensorMetricIn, SensorMetricsResult
