@@ -88,7 +88,6 @@ def _publish_measurement(measurement: RawMeasurement) -> None:
     n'est pas thread-safe, d'où le lock. On tente aussi une reconnexion
     automatique si le canal/la connexion est tombé.
     """
-    global publisher_connection, publisher_channel
     routing_key = measurement.type
     body = json.dumps(measurement.dict(), default=str)
 
@@ -175,14 +174,14 @@ def _handle_raw_measurement(body: bytes) -> bool:
         payload = json.loads(body)
         sensor_id = payload.pop("sensor_id", None)
         measurement = RawMeasurement(**payload)
-    except Exception as e:
-        log.exception("Message illisible / invalide, rejeté sans requeue : %s", e)
+    except Exception:
+        log.exception("Message illisible / invalide, rejeté sans requeue ")
         return True  # message malformé : on l'ack pour ne pas boucler dessus
 
     try:
         result = MeasurementValidator.validate(measurement, sensor_id=sensor_id)
-    except Exception as e:
-        log.exception("Erreur pendant la validation : %s", e)
+    except Exception:
+        log.exception("Erreur pendant la validation : %s")
         return False  # erreur transitoire potentielle -> on retente (nack requeue)
 
     if result.state == "NORMAL" and result.measurement:
@@ -215,7 +214,6 @@ def _on_message(channel, method, properties, body):
 
 
 def _consume_loop() -> None:
-    global _consumer_connection, _consumer_channel
 
     while not _should_stop.is_set():
         try:
@@ -233,9 +231,9 @@ def _consume_loop() -> None:
         except pika.exceptions.AMQPConnectionError as e:
             log.warning("Connexion RabbitMQ (consumer) perdue : %s, reconnexion…", e)
             time.sleep(3)
-        except Exception as e:
+        except Exception:
             if not _should_stop.is_set():
-                log.exception("Erreur inattendue dans la boucle consumer : %s", e)
+                log.exception("Erreur inattendue dans la boucle consumer ")
                 time.sleep(3)
 
 

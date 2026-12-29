@@ -44,8 +44,7 @@ def main():
 
     conn = psycopg2.connect(**DB)
     try:
-        with conn:
-            with conn.cursor() as cur:
+        with conn,  conn.cursor() as cur:
                 # Dimensions d'abord : insertion idempotente, puis récupération des clés.
                 for r in rows:
                     cur.execute(

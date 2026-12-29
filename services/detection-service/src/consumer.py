@@ -48,7 +48,7 @@ class ThresholdCache:
                         self.values[key] = float(val)
                 self.last_load = datetime.datetime.now(tz=UTC)
             log.info("Loaded %d thresholds from referential", len(self.values))
-        except Exception as exc:
+        except (requests.RequestException, ValueError, TypeError) as exc:
             log.warning(
                 "Failed to load thresholds from referential (%s). Using defaults. Error: %s",
                 self.referential_url,
@@ -61,7 +61,7 @@ class ThresholdCache:
             try:
                 self.load()
             except Exception:
-                log.error("Error while refreshing thresholds: %s")
+                log.exception("Error while refreshing thresholds")
 
 
     def get(self, key: str, default=None):

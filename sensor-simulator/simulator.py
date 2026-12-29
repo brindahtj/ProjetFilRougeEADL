@@ -64,10 +64,10 @@ def main():
             if r.status_code == 200:
                 print(f"[sim] API prête : {r.json()}")
                 break
-        except Exception as e:
+        except requests.RequestException as e:
             print(f"[sim] Error while checking API health: {e}")
 
-    print(f"[sim] API pas prête (essai {i + 1}/60), retry dans 3s…")
+        print(f"[sim] API pas prête (essai {i + 1}/60), retry dans 3s…")
         time.sleep(3)
 
     n = 0
@@ -90,12 +90,13 @@ def main():
                 ]
 
                 # 3. On appelle la bonne route FastApi
-                requests.post(
+                response = requests.post(
                     f"{INGESTION_API_URL}/api/v1/sensors/{sensor_id}/metrics",
                     json=payload,
                     timeout=2,
                 )
-            except Exception as e:
+                response.raise_for_status()
+            except requests.RequestException as e:
                 if n % 100 == 0:
                     print(f"[sim] warning : API POST failed : {e}")
     except KeyboardInterrupt:
