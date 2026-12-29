@@ -2,7 +2,7 @@
 import json
 import math
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 random.seed(42)  # résultats reproductibles
@@ -10,7 +10,7 @@ random.seed(42)  # résultats reproductibles
 CITY = "paris"
 JOURS = 7
 PAS_MIN = 15
-DEBUT = datetime(2026, 11, 2, 0, 0, tzinfo=timezone.utc)
+DEBUT = datetime(2026, 11, 2, 0, 0, tzinfo=UTC)
 SORTIE = Path("data")
 
 # trafic = niveau de base en véhicules/h par section
@@ -218,11 +218,10 @@ def main():
     )
 
     with open(SORTIE / "mesures_brutes.jsonl", "w", encoding="utf-8") as f:
-        for m in mesures:
-            f.write(json.dumps(m, ensure_ascii=False) + "\n")
+        f.writelines(json.dumps(m, ensure_ascii=False) + "\n" for m in mesures)
+
     with open(SORTIE / "alertes.jsonl", "w", encoding="utf-8") as f:
-        for a in alertes:
-            f.write(json.dumps(a, ensure_ascii=False) + "\n")
+        f.writelines(json.dumps(a, ensure_ascii=False) + "\n" for a in alertes)
     with open(SORTIE / "seuils.json", "w", encoding="utf-8") as f:
         json.dump(seuils, f, ensure_ascii=False, indent=2)
 

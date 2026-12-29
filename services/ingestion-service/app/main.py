@@ -3,29 +3,30 @@ import logging
 import os
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 import pika
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from opentelemetry import trace
+from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from opentelemetry.instrumentation.pika import PikaInstrumentor
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from prometheus_client import Counter, Gauge
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from .config import (
     RABBITMQ_HOST,
-    RABBITMQ_USER,
     RABBITMQ_PASS,
     RABBITMQ_PORT,
     RABBITMQ_QUEUE,
+    RABBITMQ_USER,
 )
 from .exceptions import InvalidSensorIdError, MetricValidationError
 from .schemas import SensorMetricIn, SensorMetricsResult
-from opentelemetry import trace
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
-from opentelemetry.sdk.resources import Resource
-from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-from opentelemetry.instrumentation.pika import PikaInstrumentor
 
 resource = Resource(attributes={"service.name": "ingestion-service"})
 provider = TracerProvider(resource=resource)
@@ -132,8 +133,8 @@ def _record_business_metrics(sensor_id: str, m: SensorMetricIn) -> None:
         )
 
     try:
-        recorded_dt = datetime.fromisoformat(m.recorded_at.replace("Z", "+00:00"))
-        age_seconds = (datetime.now(timezone.utc) - recorded_dt).total_seconds()
+        recorded_dt = datetime.fromisoformat(m.recorded_at)
+        age_seconds = (datetime.now(UTC) - recorded_dt).total_seconds()
         FRESHNESS_SECONDS.labels(sensor_type=sensor_type).set(max(age_seconds, 0))
     except (ValueError, AttributeError):
         log.warning(f"recorded_at invalide, freshness non calculée : {m.recorded_at!r}")
@@ -179,7 +180,6 @@ def _connect_rabbitmq(retries: int = 30) -> None:
 
 def _publish(message: dict) -> None:
     """Publie un message, en se reconnectant automatiquement si besoin."""
-    global _connection, _channel
     with _rabbit_lock:
         try:
             _channel.basic_publish(

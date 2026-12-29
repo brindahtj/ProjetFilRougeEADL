@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import FastAPI
 
@@ -16,8 +16,8 @@ _THRESHOLDS = [
         metric="pollution",
         unit="µg/m³",
         description="Warning threshold for NO2",
-        created_at=datetime.now(timezone.utc),
-        updated_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
     ),
     ThresholdResponse(
         id=2,
@@ -27,8 +27,8 @@ _THRESHOLDS = [
         metric="pollution",
         unit="µg/m³",
         description="Critical threshold for NO2",
-        created_at=datetime.now(timezone.utc),
-        updated_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
     ),
     ThresholdResponse(
         id=3,
@@ -37,8 +37,8 @@ _THRESHOLDS = [
         metric="traffic",
         unit="veh/h",
         description="Warning threshold for traffic volume",
-        created_at=datetime.now(timezone.utc),
-        updated_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
     ),
     ThresholdResponse(
         id=4,
@@ -47,8 +47,8 @@ _THRESHOLDS = [
         metric="traffic",
         unit="veh/h",
         description="Critical threshold for traffic volume",
-        created_at=datetime.now(timezone.utc),
-        updated_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
     ),
 ]
 

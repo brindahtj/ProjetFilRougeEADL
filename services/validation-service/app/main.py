@@ -1,5 +1,5 @@
-import logging
 import json
+import logging
 import threading
 import time
 from contextlib import asynccontextmanager
@@ -7,24 +7,24 @@ from contextlib import asynccontextmanager
 import pika
 from fastapi import FastAPI, HTTPException
 
+from .config import (
+    API_DESCRIPTION,
+    API_TITLE,
+    API_VERSION,
+    EXCHANGE,
+    RABBITMQ_HOST,
+    RABBITMQ_PASS,
+    RABBITMQ_PORT,
+    RABBITMQ_QUEUE,  # queue où ingestion-service publie les mesures brutes
+    RABBITMQ_USER,
+)
 from .models import (
-    RawMeasurement,
-    ValidationResponse,
     BatchValidationResponse,
     HealthResponse,
+    RawMeasurement,
+    ValidationResponse,
 )
 from .validator import MeasurementValidator
-from .config import (
-    RABBITMQ_HOST,
-    RABBITMQ_USER,
-    RABBITMQ_PORT,
-    RABBITMQ_PASS,
-    RABBITMQ_QUEUE,  # queue où ingestion-service publie les mesures brutes
-    EXCHANGE,
-    API_TITLE,
-    API_DESCRIPTION,
-    API_VERSION,
-)
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger(__name__)
@@ -251,12 +251,12 @@ def stop_consumer() -> None:
     if _consumer_channel is not None and _consumer_channel.is_open:
         try:
             _consumer_channel.stop_consuming()
-        except Exception:
-            pass
+        except pika.exceptions.AMQPError as e:
+            log.debug("Arrêt du consumer déjà effectué ou impossible : %s", e)
     if _consumer_connection is not None and _consumer_connection.is_open:
-        _consumer_connection.close()
+            _consumer_connection.close()
     if _consumer_thread is not None:
-        _consumer_thread.join(timeout=5)
+            _consumer_thread.join(timeout=5)
 
 
 @asynccontextmanager
@@ -383,7 +383,7 @@ def validate(measurement: RawMeasurement, sensor_id: str | None = None):
                 warnings=result.warnings,
             )
     except Exception as e:
-        log.exception("Validation error: %s", e)
+        log.exception("Validation error: %s")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -458,7 +458,7 @@ def validate_batch(measurements: list[RawMeasurement]):
             rejected=rejected_count,
         )
     except Exception as e:
-        log.exception("Batch validation error: %s", e)
+        log.exception("Batch validation error: %s")
         raise HTTPException(status_code=500, detail=str(e))
 
 

@@ -7,7 +7,7 @@ from pathlib import Path
 def run(cmd, label):
     print(f"\n--- {label} ---")
     print(f"$ {' '.join(cmd)}")
-    result = subprocess.run(cmd)
+    result = subprocess.run(cmd, check=False)
     if result.returncode not in (0, 1):  # 1 = vulns trouvees, pas un crash outil
         print(f"[ATTENTION] '{label}' a retourne un code inattendu : {result.returncode}")
     return result.returncode

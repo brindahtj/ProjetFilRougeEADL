@@ -2,10 +2,12 @@ import json
 import logging
 from contextlib import asynccontextmanager
 from typing import list
+
 import pika
 from fastapi import FastAPI
-from .config import RABBITMQ_HOST, RABBITMQ_USER, RABBITMQ_PASS, EXCHANGE
-from .database import save_correlation, get_correlations
+
+from .config import EXCHANGE, RABBITMQ_HOST, RABBITMQ_PASS, RABBITMQ_USER
+from .database import get_correlations, save_correlation
 from .models import CorrelationResponse
 
 log = logging.getLogger("analyse")
@@ -42,8 +44,8 @@ def init_consumer():
                 )
                 log.info("Stored correlation: %s/%s", msg["city"], msg.get("zone"))
                 ch.basic_ack(delivery_tag=method.delivery_tag)
-            except Exception as exc:
-                log.exception("Error storing correlation: %s", exc)
+            except Exception:
+                log.exception("Error storing correlation: %s")
                 ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
         ch.basic_consume(queue="q_association", on_message_callback=on_association)

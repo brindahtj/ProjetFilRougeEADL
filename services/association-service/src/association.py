@@ -1,8 +1,8 @@
-from datetime import datetime, timedelta
-from typing import List, Dict
-from .models import PollutionMeasurement, TrafficMeasurement, AssociatedData
-from statistics import mean
 import logging
+from datetime import UTC, datetime, timedelta
+from statistics import mean
+
+from .models import AssociatedData, PollutionMeasurement, TrafficMeasurement
 
 log = logging.getLogger("association")
 
@@ -14,8 +14,8 @@ class AssociationEngine:
         self.time_window = timedelta(minutes=time_window_minutes)
 
     def associate_by_zone_and_time(
-        self, pollution: List[dict], traffic: List[dict]
-    ) -> List[AssociatedData]:
+        self, pollution: list[dict], traffic: list[dict]
+    ) -> list[AssociatedData]:
         """
         Associe mesures pollution et trafic par zone et fenêtre temporelle.
 
@@ -55,7 +55,7 @@ class AssociationEngine:
                     pollution_avg=mean(poll_values),
                     traffic_avg=mean(traf_values),
                     time_window=time_window,
-                    timestamp=datetime.utcnow(),
+                    timestamp=datetime.datetime.now(tz=UTC),
                 )
                 associations.append(association)
                 log.info(
@@ -68,7 +68,7 @@ class AssociationEngine:
 
         return associations
 
-    def _group_by_zone_time(self, readings: List) -> Dict:
+    def _group_by_zone_time(self, readings: list) -> dict:
         """Groupe les lectures par (city, zone, time_bucket)."""
         grouped = {}
 

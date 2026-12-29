@@ -1,17 +1,17 @@
 # services/referential-service/app/models.py
-from pydantic import BaseModel
-from typing import Optional
 from datetime import datetime
+
+from pydantic import BaseModel
 
 
 class ThresholdResponse(BaseModel):
     id: int
     key: str
     value: float
-    pollutant: Optional[str] = None
-    metric: Optional[str] = None
-    unit: Optional[str] = None
-    description: Optional[str] = None
+    pollutant: str | None = None
+    metric: str | None = None
+    unit: str | None = None
+    description: str | None = None
     version: int = 1
     active: bool = True
     created_at: datetime
@@ -24,7 +24,7 @@ class ThresholdResponse(BaseModel):
 class ThresholdCreate(BaseModel):
     key: str
     value: float
-    pollutant: Optional[str] = None
-    metric: Optional[str] = None
-    unit: Optional[str] = None
-    description: Optional[str] = None
+    pollutant: str | None = None
+    metric: str | None = None
+    unit: str | None = None
+    description: str | None = None

@@ -1,29 +1,30 @@
 # detection-service/src/models.py
-from pydantic import BaseModel
-from typing import Optional, Dict, Any
 from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel
 
 
 class PollutionMessage(BaseModel):
     city: str
-    zone: Optional[str] = None
-    pollutant: Optional[str] = None
-    value: Optional[float] = None
-    unit: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    timestamp: Optional[datetime] = None
+    zone: str | None = None
+    pollutant: str | None = None
+    value: float | None = None
+    unit: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    timestamp: datetime | None = None
 
 
 class TrafficMessage(BaseModel):
     city: str
-    zone: Optional[str] = None
-    street: Optional[str] = None
-    section_id: Optional[str] = None
-    q: Optional[float] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    timestamp: Optional[datetime] = None
+    zone: str | None = None
+    street: str | None = None
+    section_id: str | None = None
+    q: float | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    timestamp: datetime | None = None
 
 
 class AlertEvent(BaseModel):
@@ -31,13 +32,13 @@ class AlertEvent(BaseModel):
     level: str  # WARNING | CRITICAL
     title: str
     message: str
-    city: Optional[str] = None
-    zone: Optional[str] = None
-    street: Optional[str] = None
-    section_id: Optional[str] = None
-    pollutant: Optional[str] = None
-    value: Optional[float] = None
-    unit: Optional[str] = None
-    timestamp: Optional[datetime] = None
-    source: Optional[str] = "detection-service"
-    metadata: Optional[Dict[str, Any]] = {}
+    city: str | None = None
+    zone: str | None = None
+    street: str | None = None
+    section_id: str | None = None
+    pollutant: str | None = None
+    value: float | None = None
+    unit: str | None = None
+    timestamp: datetime | None = None
+    source: str | None = "detection-service"
+    metadata: dict[str, Any] | None = {}

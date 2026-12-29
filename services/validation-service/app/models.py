@@ -1,7 +1,8 @@
 # services/validation-service/app/models.py
-from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional, Literal
 from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class RawMeasurement(BaseModel):
@@ -26,15 +27,15 @@ class RawMeasurement(BaseModel):
         ..., description="Type de mesure: pollution ou traffic"
     )
     city: str = Field(..., description="Ville concernée")
-    zone: Optional[str] = Field(None, description="Zone de la ville")
-    pollutant: Optional[str] = Field(None, description="Polluant (pollution)")
-    value: Optional[float] = Field(None, description="Valeur mesurée")
-    street: Optional[str] = Field(None, description="Rue (trafic)")
-    section_id: Optional[str] = Field(None, description="Section ID (trafic)")
-    q: Optional[float] = Field(None, description="Trafic métrique Q (véhicules/h)")
-    latitude: Optional[float] = Field(None, description="Latitude (-90 à 90)")
-    longitude: Optional[float] = Field(None, description="Longitude (-180 à 180)")
-    timestamp: Optional[datetime] = Field(None, description="Timestamp de la mesure")
+    zone: str | None = Field(None, description="Zone de la ville")
+    pollutant: str | None = Field(None, description="Polluant (pollution)")
+    value: float | None = Field(None, description="Valeur mesurée")
+    street: str | None = Field(None, description="Rue (trafic)")
+    section_id: str | None = Field(None, description="Section ID (trafic)")
+    q: float | None = Field(None, description="Trafic métrique Q (véhicules/h)")
+    latitude: float | None = Field(None, description="Latitude (-90 à 90)")
+    longitude: float | None = Field(None, description="Longitude (-180 à 180)")
+    timestamp: datetime | None = Field(None, description="Timestamp de la mesure")
 
 
 class ValidationResult(BaseModel):
@@ -71,10 +72,10 @@ class ValidationResult(BaseModel):
             "incomplète (champ requis manquant)."
         ),
     )
-    sensor_id: Optional[str] = Field(
+    sensor_id: str | None = Field(
         None, description="Identifiant du capteur à l'origine de la mesure, si fourni"
     )
-    measurement: Optional[RawMeasurement] = Field(None, description="Mesure validée (si valide)")
+    measurement: RawMeasurement | None = Field(None, description="Mesure validée (si valide)")
     errors: list[str] = Field(
         default_factory=list, description="Erreurs (données incomplètes/aberrantes)"
     )
@@ -87,9 +88,9 @@ class ValidationResponse(BaseModel):
     state: Literal["NORMAL", "CRITICAL"]
     valid: bool
     aberrant: bool = False
-    sensor_id: Optional[str] = None
+    sensor_id: str | None = None
     message: str
-    routing_key: Optional[str] = None
+    routing_key: str | None = None
     errors: list[str] = []
     warnings: list[str] = []
 

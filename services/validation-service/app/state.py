@@ -1,6 +1,5 @@
-from abc import ABC, abstractmethod
-
 import logging
+from abc import ABC, abstractmethod
 
 log = logging.getLogger("state_machine")
 
@@ -11,17 +10,14 @@ class MeasurementState(ABC):
     @abstractmethod
     def name(self) -> str:
         """Retourne le nom de l'état."""
-        pass
 
     @abstractmethod
     def is_valid(self) -> bool:
         """Indique si la mesure est valide dans cet état."""
-        pass
 
     @abstractmethod
     def should_publish(self) -> bool:
         """Indique si la mesure doit être publiée."""
-        pass
 
 
 class NormalState(MeasurementState):

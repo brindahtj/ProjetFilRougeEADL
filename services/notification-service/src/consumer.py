@@ -1,7 +1,9 @@
-import pika
 import json
 import logging
-from .config import RABBITMQ_HOST, RABBITMQ_USER, RABBITMQ_PASS, EXCHANGE
+
+import pika
+
+from .config import EXCHANGE, RABBITMQ_HOST, RABBITMQ_PASS, RABBITMQ_USER
 
 log = logging.getLogger("notification")
 logging.basicConfig(level=logging.INFO)
@@ -34,8 +36,8 @@ class NotificationApp:
             # Here you would call webhook / email / push
             log.info("Received alert: %s", msg)
             ch.basic_ack(delivery_tag=method.delivery_tag)
-        except Exception as exc:
-            log.exception("Alert handling error: %s", exc)
+        except Exception:
+            log.exception("Alert handling error: %s")
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
 

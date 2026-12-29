@@ -1,7 +1,8 @@
 import os
+from pathlib import Path
+
 import duckdb
 from dotenv import load_dotenv
-from pathlib import Path
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 LAC = os.environ.get("LAC", "s3://brinda1")  # ou LAC=./lac pour tester en local

@@ -1,20 +1,21 @@
-from datetime import datetime, timedelta, timezone
-from .models import RawMeasurement, ValidationResult
-from .state import MeasurementStateMachine
+import logging
+from datetime import UTC, datetime, timedelta
+
 from .config import (
-    LATITUDE_MIN,
-    LATITUDE_MAX,
-    LONGITUDE_MIN,
-    LONGITUDE_MAX,
-    POLLUTION_ALLOWED,
-    POLLUTION_VALUE_MIN,
-    POLLUTION_VALUE_MAX,
-    TRAFFIC_Q_MIN,
-    TRAFFIC_Q_MAX,
     CITIES_ALLOWED,
+    LATITUDE_MAX,
+    LATITUDE_MIN,
+    LONGITUDE_MAX,
+    LONGITUDE_MIN,
+    POLLUTION_ALLOWED,
+    POLLUTION_VALUE_MAX,
+    POLLUTION_VALUE_MIN,
+    TRAFFIC_Q_MAX,
+    TRAFFIC_Q_MIN,
     ZONES_ALLOWED,
 )
-import logging
+from .models import RawMeasurement, ValidationResult
+from .state import MeasurementStateMachine
 
 log = logging.getLogger("validator")
 
@@ -90,9 +91,9 @@ class MeasurementValidator:
         """Valide le timestamp."""
         if measurement.timestamp is None:
             # Utiliser UTC timezone-aware (Pydantic v2)
-            measurement.timestamp = datetime.now(timezone.utc)
+            measurement.timestamp = datetime.now(UTC)
         else:
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             if measurement.timestamp > now + timedelta(minutes=5):
                 state_machine.add_error("timestamp in the future (> 5 min)")
             if measurement.timestamp < now - timedelta(hours=24):

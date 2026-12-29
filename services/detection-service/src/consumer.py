@@ -2,23 +2,22 @@ import json
 import logging
 import threading
 import time
-from typing import Dict
+from datetime import UTC, datetime
 
 import pika
 import requests
-from datetime import datetime
 
 from .config import (
-    RABBITMQ_HOST,
-    RABBITMQ_USER,
-    RABBITMQ_PASS,
-    EXCHANGE,
-    REFERENTIAL_URL,
     DEFAULTS,
-    THRESHOLD_REFRESH_SECONDS,
+    EXCHANGE,
     POLL_PREFETCH,
+    RABBITMQ_HOST,
+    RABBITMQ_PASS,
+    RABBITMQ_USER,
+    REFERENTIAL_URL,
+    THRESHOLD_REFRESH_SECONDS,
 )
-from .models import PollutionMessage, TrafficMessage, AlertEvent
+from .models import AlertEvent, PollutionMessage, TrafficMessage
 
 log = logging.getLogger("detection")
 logging.basicConfig(level=logging.INFO)
@@ -28,7 +27,7 @@ class ThresholdCache:
     def __init__(self, referential_url: str = REFERENTIAL_URL):
         self.referential_url = referential_url
         self._lock = threading.Lock()
-        self.values: Dict[str, float] = DEFAULTS.copy()
+        self.values: dict[str, float] = DEFAULTS.copy()
         self.last_load = None
         self.load()  # initial load
         # background refresher
@@ -47,7 +46,7 @@ class ThresholdCache:
                     val = t.get("value")
                     if key and val is not None:
                         self.values[key] = float(val)
-                self.last_load = datetime.utcnow()
+                self.last_load = datetime.datetime.now(tz=UTC)
             log.info("Loaded %d thresholds from referential", len(self.values))
         except Exception as exc:
             log.warning(
@@ -62,7 +61,8 @@ class ThresholdCache:
             try:
                 self.load()
             except Exception:
-                pass
+                log.error("Error while refreshing thresholds: %s")
+
 
     def get(self, key: str, default=None):
         with self._lock:
@@ -118,8 +118,8 @@ class DetectionConsumer:
             msg = PollutionMessage(**payload)
             self.detect_pollution(msg)
             ch.basic_ack(delivery_tag=method.delivery_tag)
-        except Exception as exc:
-            log.exception("Error handling pollution message: %s", exc)
+        except Exception:
+            log.exception("Error handling pollution message: %s")
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
     def on_traffic(self, ch, method, properties, body):
@@ -128,8 +128,8 @@ class DetectionConsumer:
             msg = TrafficMessage(**payload)
             self.detect_traffic(msg)
             ch.basic_ack(delivery_tag=method.delivery_tag)
-        except Exception as exc:
-            log.exception("Error handling traffic message: %s", exc)
+        except Exception:
+            log.exception("Error handling traffic message: %s")
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
     def publish_alert(self, alert: AlertEvent):
@@ -166,7 +166,7 @@ class DetectionConsumer:
                 pollutant=msg.pollutant,
                 value=msg.value,
                 unit=msg.unit,
-                timestamp=msg.timestamp or datetime.utcnow(),
+                timestamp=msg.timestamp or datetime.datetime.now(tz=UTC),
                 metadata={"rule": "fixed_threshold", "threshold_key": crit_key},
             )
             self.publish_alert(alert)
@@ -181,7 +181,7 @@ class DetectionConsumer:
                 pollutant=msg.pollutant,
                 value=msg.value,
                 unit=msg.unit,
-                timestamp=msg.timestamp or datetime.utcnow(),
+                timestamp=msg.timestamp or datetime.datetime.now(tz=UTC),
                 metadata={"rule": "fixed_threshold", "threshold_key": warn_key},
             )
             self.publish_alert(alert)
@@ -209,7 +209,7 @@ class DetectionConsumer:
                 street=msg.street,
                 section_id=msg.section_id,
                 value=msg.q,
-                timestamp=msg.timestamp or datetime.utcnow(),
+                timestamp=msg.timestamp or datetime.datetime.now(tz=UTC),
                 metadata={"rule": "fixed_threshold", "threshold_key": crit_key},
             )
             self.publish_alert(alert)
@@ -224,7 +224,7 @@ class DetectionConsumer:
                 street=msg.street,
                 section_id=msg.section_id,
                 value=msg.q,
-                timestamp=msg.timestamp or datetime.utcnow(),
+                timestamp=msg.timestamp or datetime.datetime.now(tz=UTC),
                 metadata={"rule": "fixed_threshold", "threshold_key": warn_key},
             )
             self.publish_alert(alert)

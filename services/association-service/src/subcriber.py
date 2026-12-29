@@ -1,15 +1,17 @@
-import pika
 import json
 import logging
+
+import pika
+
+from .association import AssociationEngine
 from .config import (
-    RABBITMQ_HOST,
-    RABBITMQ_USER,
-    RABBITMQ_PASS,
-    EXCHANGE,
     BUFFER_SIZE,
+    EXCHANGE,
+    RABBITMQ_HOST,
+    RABBITMQ_PASS,
+    RABBITMQ_USER,
     TIME_WINDOW_MINUTES,
 )
-from .association import AssociationEngine
 
 log = logging.getLogger("association")
 logging.basicConfig(level=logging.INFO)
@@ -59,8 +61,8 @@ class AssociationSubscriber:
             self.pollution_buffer.append(msg)
             ch.basic_ack(delivery_tag=method.delivery_tag)
             self.try_associate()
-        except Exception as exc:
-            log.exception("Pollution handling error: %s", exc)
+        except Exception:
+            log.exception("Pollution handling error: %s")
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
     def on_traffic(self, ch, method, properties, body):
@@ -69,8 +71,8 @@ class AssociationSubscriber:
             self.traffic_buffer.append(msg)
             ch.basic_ack(delivery_tag=method.delivery_tag)
             self.try_associate()
-        except Exception as exc:
-            log.exception("Traffic handling error: %s", exc)
+        except Exception:
+            log.exception("Traffic handling error: %s")
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
     def try_associate(self):

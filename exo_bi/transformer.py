@@ -33,7 +33,7 @@ POLLUTANTS = {
 
 def parse_timestamp(value):
     """Convertit le timestamp ISO 8601 en datetime UTC."""
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return datetime.fromisoformat(value)
 
 
 def reject(rejections, row, reason):

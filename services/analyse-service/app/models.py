@@ -1,6 +1,7 @@
 from datetime import datetime
+
 from pydantic import BaseModel
-from sqlalchemy import Column, Integer, String, Float, DateTime
+from sqlalchemy import Column, DateTime, Float, Integer, String
 from sqlalchemy.ext.declarative import declarative_base
 
 Base = declarative_base()

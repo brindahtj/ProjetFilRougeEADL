@@ -6,7 +6,7 @@ from pathlib import Path
 
 def run(cmd, cwd):
     print(f"\n$ {' '.join(cmd)}  (cwd={cwd})")
-    result = subprocess.run(cmd, cwd=cwd)
+    result = subprocess.run(cmd, check=False, cwd=cwd)
     return result.returncode
 
 

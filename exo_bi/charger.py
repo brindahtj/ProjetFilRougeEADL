@@ -14,8 +14,8 @@ from decimal import Decimal
 from pathlib import Path
 
 import psycopg2
-from psycopg2.extras import execute_values
 from dotenv import load_dotenv
+from psycopg2.extras import execute_values
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 INPUT = Path("data/mesures_nettoyees.csv")

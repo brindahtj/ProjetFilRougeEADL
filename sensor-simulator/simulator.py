@@ -1,9 +1,9 @@
-from os import getenv
 import random
 import time
-from datetime import datetime, timezone
-import requests
+from datetime import UTC, datetime
+from os import getenv
 
+import requests
 
 RABBITMQ_USER = getenv("RABBITMQ_USER", "guest")
 RABBITMQ_PASS = getenv("RABBITMQ_PASS", "guest")
@@ -42,9 +42,8 @@ def generate_measurement():
     value = round(random.uniform(lo, hi), 2)
 
     # Injection périodique d'une valeur hors bornes pour déclencher les alertes (PM2.5)
-    if random.random() < 0.03:
-        if metric == "pm25":
-            value = round(random.uniform(80, 200), 2)
+    if random.random() < 0.03 and metric == "pm25":
+        value = round(random.uniform(80, 200), 2)
 
     return {
         "sensor_external_id": ext_id,
@@ -52,7 +51,7 @@ def generate_measurement():
         "metric": metric,
         "value": value,
         "unit": unit,
-        "recorded_at": datetime.now(timezone.utc).isoformat(),
+        "recorded_at": datetime.now(UTC).isoformat(),
     }
 
 
@@ -65,9 +64,10 @@ def main():
             if r.status_code == 200:
                 print(f"[sim] API prête : {r.json()}")
                 break
-        except Exception:
-            pass
-        print(f"[sim] API pas prête (essai {i + 1}/60), retry dans 3s…")
+        except Exception as e:
+            print(f"[sim] Error while checking API health: {e}")
+
+    print(f"[sim] API pas prête (essai {i + 1}/60), retry dans 3s…")
         time.sleep(3)
 
     n = 0
