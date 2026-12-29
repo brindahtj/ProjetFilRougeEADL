@@ -69,7 +69,10 @@ def init_rabbit(retries: int = 30, delay: int = 3) -> None:
         except (pika.exceptions.AMQPConnectionError, ConnectionError) as e:
             log.warning(
                 "RabbitMQ pas prêt (essai %d/%d), retry dans %ds… (%s)",
-                i + 1, retries, delay, e,
+                i + 1,
+                retries,
+                delay,
+                e,
             )
             time.sleep(delay)
 
@@ -144,13 +147,18 @@ def _connect_consumer(retries: int = 30, delay: int = 3) -> None:
             _consumer_channel.basic_qos(prefetch_count=PREFETCH_COUNT)
             log.info(
                 "✓ Consumer connecté à RabbitMQ sur %s:%s (queue=%s)",
-                RABBITMQ_HOST, RABBITMQ_PORT, RABBITMQ_QUEUE,
+                RABBITMQ_HOST,
+                RABBITMQ_PORT,
+                RABBITMQ_QUEUE,
             )
             return
         except pika.exceptions.AMQPConnectionError as e:
             log.warning(
                 "RabbitMQ pas prêt (essai %d/%d), retry dans %ds… (%s)",
-                i + 1, retries, delay, e,
+                i + 1,
+                retries,
+                delay,
+                e,
             )
             time.sleep(delay)
 
@@ -181,7 +189,9 @@ def _handle_raw_measurement(body: bytes) -> bool:
         _publish_measurement(result.measurement)
         log.info(
             "✓ [NORMAL] %s / %s -> republié sur %s",
-            result.measurement.type, result.measurement.city, EXCHANGE,
+            result.measurement.type,
+            result.measurement.city,
+            EXCHANGE,
         )
     else:
         log.warning("✗ [CRITICAL] Mesure rejetée : %s", result.errors)
@@ -252,8 +262,8 @@ def stop_consumer() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
-    init_rabbit()       # connexion publisher (-> EXCHANGE, association-service)
-    start_consumer()    # connexion consumer (<- RABBITMQ_QUEUE, ingestion-service)
+    init_rabbit()  # connexion publisher (-> EXCHANGE, association-service)
+    start_consumer()  # connexion consumer (<- RABBITMQ_QUEUE, ingestion-service)
     yield
     # Shutdown
     stop_consumer()
@@ -454,4 +464,5 @@ def validate_batch(measurements: list[RawMeasurement]):
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8002)

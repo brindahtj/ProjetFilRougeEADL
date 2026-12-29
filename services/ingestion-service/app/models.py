@@ -53,7 +53,7 @@ class ValidationResult(BaseModel):
                     "value": 85.5,
                     "latitude": 48.8566,
                     "longitude": 2.3522,
-                    "unit": "µg/m³"
+                    "unit": "µg/m³",
                 },
                 "errors": [],
                 "warnings": [],

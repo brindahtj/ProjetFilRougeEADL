@@ -6,6 +6,7 @@ Par défaut, connexion à la base entrepot créée sur le serveur PostgreSQL Urb
 (port 5438 dans le docker-compose fourni). Le compte de chargement doit avoir
 les droits INSERT/UPDATE ; n'utilisez pas le compte analyste en lecture seule.
 """
+
 import csv
 import os
 from datetime import date, time
@@ -27,6 +28,7 @@ DB = {
     "password": os.getenv("DW_PASSWORD", ""),
 }
 
+
 def main():
     if not INPUT.exists():
         raise FileNotFoundError(
@@ -46,31 +48,43 @@ def main():
             with conn.cursor() as cur:
                 # Dimensions d'abord : insertion idempotente, puis récupération des clés.
                 for r in rows:
-                    cur.execute("""
+                    cur.execute(
+                        """
                         INSERT INTO dim_temps
                             (horodatage, date_jour, heure, jour_semaine, mois, annee, weekend)
                         VALUES (%s, %s, %s, %s, %s, %s, %s)
                         ON CONFLICT (horodatage) DO NOTHING
-                    """, (
-                        r["timestamp"],
-                        date.fromisoformat(r["timestamp"][:10]),
-                        time.fromisoformat(r["timestamp"][11:19]),
-                        date.fromisoformat(r["timestamp"][:10]).isoweekday(),
-                        int(r["timestamp"][5:7]),
-                        int(r["timestamp"][:4]),
-                        date.fromisoformat(r["timestamp"][:10]).weekday() >= 5,
-                    ))
+                    """,
+                        (
+                            r["timestamp"],
+                            date.fromisoformat(r["timestamp"][:10]),
+                            time.fromisoformat(r["timestamp"][11:19]),
+                            date.fromisoformat(r["timestamp"][:10]).isoweekday(),
+                            int(r["timestamp"][5:7]),
+                            int(r["timestamp"][:4]),
+                            date.fromisoformat(r["timestamp"][:10]).weekday() >= 5,
+                        ),
+                    )
 
-                    cur.execute("""
+                    cur.execute(
+                        """
                         INSERT INTO dim_zone (code_zone, ville, latitude, longitude)
                         VALUES (%s, %s, %s, %s)
                         ON CONFLICT (code_zone) DO UPDATE SET
                             ville = EXCLUDED.ville,
                             latitude = EXCLUDED.latitude,
                             longitude = EXCLUDED.longitude
-                    """, (r["zone"], r["city"], r["latitude"] or None, r["longitude"] or None))
+                    """,
+                        (
+                            r["zone"],
+                            r["city"],
+                            r["latitude"] or None,
+                            r["longitude"] or None,
+                        ),
+                    )
 
-                    cur.execute("""
+                    cur.execute(
+                        """
                         INSERT INTO dim_polluant
                             (code_polluant, unite, seuil_warning, seuil_critical)
                         VALUES (%s, %s, %s, %s)
@@ -78,27 +92,49 @@ def main():
                             unite = EXCLUDED.unite,
                             seuil_warning = EXCLUDED.seuil_warning,
                             seuil_critical = EXCLUDED.seuil_critical
-                    """, (r["pollutant"], r["unit"], r["seuil_warning"], r["seuil_critical"]))
+                    """,
+                        (
+                            r["pollutant"],
+                            r["unit"],
+                            r["seuil_warning"],
+                            r["seuil_critical"],
+                        ),
+                    )
 
                 fact_values = []
                 for r in rows:
-                    cur.execute("SELECT temps_key FROM dim_temps WHERE horodatage = %s", (r["timestamp"],))
+                    cur.execute(
+                        "SELECT temps_key FROM dim_temps WHERE horodatage = %s",
+                        (r["timestamp"],),
+                    )
                     temps_key = cur.fetchone()[0]
-                    cur.execute("SELECT zone_key FROM dim_zone WHERE code_zone = %s", (r["zone"],))
+                    cur.execute(
+                        "SELECT zone_key FROM dim_zone WHERE code_zone = %s",
+                        (r["zone"],),
+                    )
                     zone_key = cur.fetchone()[0]
-                    cur.execute("SELECT polluant_key FROM dim_polluant WHERE code_polluant = %s", (r["pollutant"],))
+                    cur.execute(
+                        "SELECT polluant_key FROM dim_polluant WHERE code_polluant = %s",
+                        (r["pollutant"],),
+                    )
                     polluant_key = cur.fetchone()[0]
 
-                    fact_values.append((
-                        temps_key, zone_key, polluant_key,
-                        Decimal(r["concentration"]),
-                        Decimal(r["somme_concentration"]),
-                        int(r["nb_mesures"]),
-                        Decimal(r["valeur_max"]),
-                        Decimal(r["traffic_mean"]) if r["traffic_mean"] else None,
-                    ))
+                    fact_values.append(
+                        (
+                            temps_key,
+                            zone_key,
+                            polluant_key,
+                            Decimal(r["concentration"]),
+                            Decimal(r["somme_concentration"]),
+                            int(r["nb_mesures"]),
+                            Decimal(r["valeur_max"]),
+                            Decimal(r["traffic_mean"]) if r["traffic_mean"] else None,
+                        )
+                    )
 
-                execute_values(cur, """
+                execute_values(
+                    cur,
+                    """
                     INSERT INTO fait_pollution
                         (temps_key, zone_key, polluant_key, concentration,
                          somme_concentration, nb_mesures, valeur_max, trafic_moyen)
@@ -109,13 +145,18 @@ def main():
                         nb_mesures = EXCLUDED.nb_mesures,
                         valeur_max = EXCLUDED.valeur_max,
                         trafic_moyen = EXCLUDED.trafic_moyen
-                """, fact_values)
+                """,
+                    fact_values,
+                )
 
                 cur.execute("SELECT COUNT(*) FROM fait_pollution")
                 total = cur.fetchone()[0]
-        print(f"Chargement terminé : {len(rows)} lignes traitées ; {total} lignes dans fait_pollution.")
+        print(
+            f"Chargement terminé : {len(rows)} lignes traitées ; {total} lignes dans fait_pollution."
+        )
     finally:
         conn.close()
+
 
 if __name__ == "__main__":
     main()

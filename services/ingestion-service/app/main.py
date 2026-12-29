@@ -10,7 +10,14 @@ from fastapi.responses import JSONResponse
 from prometheus_client import Counter, Gauge
 from prometheus_fastapi_instrumentator import Instrumentator
 
-from .config import RABBITMQ_HOST, RABBITMQ_USER, RABBITMQ_PASS, RABBITMQ_PORT, RABBITMQ_QUEUE, VALIDATION_SERVICE_URL
+from .config import (
+    RABBITMQ_HOST,
+    RABBITMQ_USER,
+    RABBITMQ_PASS,
+    RABBITMQ_PORT,
+    RABBITMQ_QUEUE,
+
+)
 from .exceptions import InvalidSensorIdError, MetricValidationError
 from .schemas import SensorMetricIn, SensorMetricsResult
 from opentelemetry import trace
@@ -56,7 +63,9 @@ _file_handler.setFormatter(JsonFormatter())
 log.addHandler(_file_handler)
 
 _stream_handler = logging.StreamHandler()
-_stream_handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+_stream_handler.setFormatter(
+    logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+)
 log.addHandler(_stream_handler)
 
 
@@ -223,6 +232,7 @@ def handle_metric_validation_error(request: Request, exc: MetricValidationError)
 def health():
     return {"status": "ok", "service": "ingestion-service"}
 
+
 @app.post
 @app.post(
     "/api/v1/sensors/{sensor_id}/metrics",
@@ -254,13 +264,15 @@ def post_sensor_metrics(sensor_id: str, metrics: list[SensorMetricIn]):
 
     # 4. Publication vers RabbitMQ + métriques métier
     for m in metrics:
-        _publish({
-            "sensor_external_id": sensor_id,
-            "metric": m.metric,
-            "value": m.value,
-            "unit": m.unit,
-            "recorded_at": m.recorded_at,
-        })
+        _publish(
+            {
+                "sensor_external_id": sensor_id,
+                "metric": m.metric,
+                "value": m.value,
+                "unit": m.unit,
+                "recorded_at": m.recorded_at,
+            }
+        )
         _record_business_metrics(sensor_id, m)
 
     return SensorMetricsResult(status="accepted", processed_count=len(metrics))

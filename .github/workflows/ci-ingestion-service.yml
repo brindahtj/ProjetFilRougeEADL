@@ -1,13 +1,13 @@
-name: CI/CD DevSecOps Pipeline
+name: CI Ingestion Service
 
 on:
   push:
-    branches: [main, staging, branch-brinda]
+    branches: [main, branch-brinda]
     paths:
       - 'services/ingestion-service/**'
       - '.github/workflows/ci-ingestion-service.yml'
   pull_request:
-    branches: [main, staging, branch-brinda]
+    branches: [main, branch-brinda]
     paths:
       - 'services/ingestion-service/**'
       - '.github/workflows/ci-ingestion-service.yml'

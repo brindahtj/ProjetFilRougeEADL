@@ -6,7 +6,7 @@ RABBITMQ_HOST = getenv("RABBITMQ_HOST")
 RABBITMQ_PORT = int(getenv("RABBITMQ_PORT", "5672"))
 EXCHANGE = getenv("RABBITMQ_EXCHANGE", "logs")
 TARGET_API_URL = getenv("TARGET_API_URL", "http://api-python:8000")
-RATE           = int(getenv("MEASUREMENTS_PER_SECOND", "10"))
+RATE = int(getenv("MEASUREMENTS_PER_SECOND", "10"))
 
 # Buffer size before triggering association
 BUFFER_SIZE = int(getenv("BUFFER_SIZE", "10"))

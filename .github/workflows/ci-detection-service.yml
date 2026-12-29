@@ -1,13 +1,13 @@
-name: CI/CD DevSecOps Pipeline
+name: CI Detection Service
 
 on:
   push:
-    branches: [main, staging, branch-brinda]
+    branches: [main, branch-brinda]
     paths:
       - 'services/detection-service/**'
       - '.github/workflows/ci-detection-service.yml'
   pull_request:
-    branches: [main, staging, branch-brinda]
+    branches: [main, branch-brinda]
     paths:
       - 'services/detection-service/**'
       - '.github/workflows/ci-detection-service.yml'

@@ -9,6 +9,7 @@ Sorties :
 Le trafic est calculé comme la moyenne des valeurs q valides des sections
 d'une même zone au même horodatage, puis associé à chaque mesure de pollution.
 """
+
 import csv
 import json
 from collections import defaultdict
@@ -24,17 +25,20 @@ TRAFFIC_MIN, TRAFFIC_MAX = 0, 10_000
 POLLUTION_MIN, POLLUTION_MAX = 0, 1_000
 
 POLLUTANTS = {
-    "no2":  {"unit": "µg/m3", "warning": 40, "critical": 90},
+    "no2": {"unit": "µg/m3", "warning": 40, "critical": 90},
     "pm10": {"unit": "µg/m3", "warning": 45, "critical": 90},
     "pm25": {"unit": "µg/m3", "warning": 22, "critical": 50},
 }
+
 
 def parse_timestamp(value):
     """Convertit le timestamp ISO 8601 en datetime UTC."""
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
+
 def reject(rejections, row, reason):
     rejections.append({"ligne": row, "motif": reason})
+
 
 def main():
     if not INPUT.exists():
@@ -68,7 +72,11 @@ def main():
                     if value is None:
                         reject(rejections, line_number, "concentration manquante")
                     elif not POLLUTION_MIN <= float(value) <= POLLUTION_MAX:
-                        reject(rejections, line_number, "concentration aberrante hors plage")
+                        reject(
+                            rejections,
+                            line_number,
+                            "concentration aberrante hors plage",
+                        )
                     elif row.get("pollutant") not in POLLUTANTS:
                         reject(rejections, line_number, "polluant inconnu")
                     else:
@@ -79,10 +87,20 @@ def main():
                 reject(rejections, line_number, f"ligne invalide : {exc}")
 
     fields = [
-        "city", "zone", "latitude", "longitude", "timestamp",
-        "pollutant", "unit", "concentration", "traffic_mean",
-        "somme_concentration", "nb_mesures", "valeur_max",
-        "seuil_warning", "seuil_critical",
+        "city",
+        "zone",
+        "latitude",
+        "longitude",
+        "timestamp",
+        "pollutant",
+        "unit",
+        "concentration",
+        "traffic_mean",
+        "somme_concentration",
+        "nb_mesures",
+        "valeur_max",
+        "seuil_warning",
+        "seuil_critical",
     ]
 
     rows_written = 0
@@ -98,23 +116,27 @@ def main():
             p = POLLUTANTS[pollutant]
             concentration = float(row["value"])
 
-            writer.writerow({
-                "city": row["city"],
-                "zone": row["zone"],
-                "latitude": row.get("latitude"),
-                "longitude": row.get("longitude"),
-                "timestamp": parse_timestamp(row["timestamp"]).isoformat(),
-                "pollutant": pollutant,
-                "unit": row.get("unit", p["unit"]),
-                "concentration": concentration,
-                "traffic_mean": round(traffic_mean, 2) if traffic_mean is not None else "",
-                # Au grain choisi, une mesure de pollution correspond à une ligne.
-                "somme_concentration": concentration,
-                "nb_mesures": 1,
-                "valeur_max": concentration,
-                "seuil_warning": p["warning"],
-                "seuil_critical": p["critical"],
-            })
+            writer.writerow(
+                {
+                    "city": row["city"],
+                    "zone": row["zone"],
+                    "latitude": row.get("latitude"),
+                    "longitude": row.get("longitude"),
+                    "timestamp": parse_timestamp(row["timestamp"]).isoformat(),
+                    "pollutant": pollutant,
+                    "unit": row.get("unit", p["unit"]),
+                    "concentration": concentration,
+                    "traffic_mean": round(traffic_mean, 2)
+                    if traffic_mean is not None
+                    else "",
+                    # Au grain choisi, une mesure de pollution correspond à une ligne.
+                    "somme_concentration": concentration,
+                    "nb_mesures": 1,
+                    "valeur_max": concentration,
+                    "seuil_warning": p["warning"],
+                    "seuil_critical": p["critical"],
+                }
+            )
             rows_written += 1
 
     with REJECTS.open("w", encoding="utf-8") as f:
@@ -124,6 +146,7 @@ def main():
     print(f"{rows_written} lignes préparées dans {OUTPUT}")
     print(f"{len(rejections)} rejets enregistrés dans {REJECTS}")
     print("Les lignes sans trafic associé sont conservées avec traffic_mean vide.")
+
 
 if __name__ == "__main__":
     main()

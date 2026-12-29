@@ -1,11 +1,8 @@
-
-import json
 from os import getenv
 import random
 import time
 from datetime import datetime, timezone
 import requests
-
 
 
 RABBITMQ_USER = getenv("RABBITMQ_USER", "guest")
@@ -14,27 +11,29 @@ RABBITMQ_HOST = getenv("RABBITMQ_HOST")
 RABBITMQ_PORT = int(getenv("RABBITMQ_PORT", "5672"))
 EXCHANGE = getenv("RABBITMQ_EXCHANGE", "logs")
 INGESTION_API_URL = getenv("INGESTION_API_URL", "http://ingestion:8005")
-RATE           = int(getenv("MEASUREMENTS_PER_SECOND", "10"))
+RATE = int(getenv("MEASUREMENTS_PER_SECOND", "10"))
 
 # Catalogue de capteurs (Air et Trafic uniquement)
 SENSORS = [
-    ("TRAF-001", "traffic"), ("TRAF-002", "traffic"), ("TRAF-003", "traffic"),
-    ("AIR-001",  "air"),     ("AIR-002",  "air"),     ("AIR-003",  "air"),
+    ("TRAF-001", "traffic"),
+    ("TRAF-002", "traffic"),
+    ("TRAF-003", "traffic"),
+    ("AIR-001", "air"),
+    ("AIR-002", "air"),
+    ("AIR-003", "air"),
 ]
 
 METRICS = {
     "traffic": [
         ("vehicles_per_min", "veh/min", (5, 120)),
-        ("avg_speed_kmh",    "km/h",    (10, 90)),
+        ("avg_speed_kmh", "km/h", (10, 90)),
     ],
     "air": [
-        ("co2",  "ppm",   (350, 900)),
-        ("pm25", "µg/m³", (5, 120)),   # >75 => alerte critical
-        ("no2",  "µg/m³", (5, 200)),
+        ("co2", "ppm", (350, 900)),
+        ("pm25", "µg/m³", (5, 120)),  # >75 => alerte critical
+        ("no2", "µg/m³", (5, 200)),
     ],
 }
-
-
 
 
 def generate_measurement():
@@ -68,10 +67,9 @@ def main():
                 break
         except Exception:
             pass
-        print(f"[sim] API pas prête (essai {i+1}/60), retry dans 3s…")
+        print(f"[sim] API pas prête (essai {i + 1}/60), retry dans 3s…")
         time.sleep(3)
 
-    interval = 1.0 / RATE
     n = 0
 
     try:
@@ -102,7 +100,6 @@ def main():
                     print(f"[sim] warning : API POST failed : {e}")
     except KeyboardInterrupt:
         print("[sim] Arrêt du simulateur.")
-
 
 
 if __name__ == "__main__":

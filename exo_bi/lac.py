@@ -1,24 +1,40 @@
-import os, duckdb
+import os
+import duckdb
 from dotenv import load_dotenv
 from pathlib import Path
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-LAC = os.environ.get("LAC", "s3://brinda1")   # ou LAC=./lac pour tester en local
+LAC = os.environ.get("LAC", "s3://brinda1")  # ou LAC=./lac pour tester en local
 
-aws_access_id=os.getenv('AWS_ACCESS_ID_KEY')
-aws_secret_access_key=os.getenv('AWS_SECRET_ACCESS_KEY')
-aws_session_key=os.getenv('AWS_SESSION_TOKEN')
-aws_default_region =os.getenv('AWS_DEFAULT_REGION')
+aws_access_id = os.getenv("AWS_ACCESS_ID_KEY")
+aws_secret_access_key = os.getenv("AWS_SECRET_ACCESS_KEY")
+aws_session_key = os.getenv("AWS_SESSION_TOKEN")
+aws_default_region = os.getenv("AWS_DEFAULT_REGION")
 base = duckdb.connect()
 if LAC.startswith("s3://"):
     base.execute("INSTALL aws; LOAD aws; INSTALL httpfs; LOAD httpfs;")
-    base.execute("CREATE SECRET lac (TYPE s3, PROVIDER credential_chain, REGION 'us-east-1')")
+    base.execute(
+        "CREATE SECRET lac (TYPE s3, PROVIDER credential_chain, REGION 'us-east-1')"
+    )
 else:
     os.makedirs(f"{LAC}/bronze", exist_ok=True)
     os.makedirs(f"{LAC}/argent", exist_ok=True)
 
-COLS = ["type","city","zone","street","section_id","pollutant","q","value",
-        "unit","traffic_mean","latitude","longitude","timestamp"]
+COLS = [
+    "type",
+    "city",
+    "zone",
+    "street",
+    "section_id",
+    "pollutant",
+    "q",
+    "value",
+    "unit",
+    "traffic_mean",
+    "latitude",
+    "longitude",
+    "timestamp",
+]
 cols = ", ".join(f"'{c}': 'VARCHAR'" for c in COLS)
 
 # BRONZE : brut, tout en texte, rangé par jour
@@ -55,4 +71,8 @@ base.execute(f"""COPY (SELECT * EXCLUDE (rang, motif) FROM m WHERE motif IS NULL
 base.execute(f"""COPY (SELECT * EXCLUDE (rang) FROM m WHERE motif IS NOT NULL)
     TO '{LAC}/argent/rejets' (FORMAT parquet, PARTITION_BY (jour), OVERWRITE_OR_IGNORE)""")
 
-print(base.sql("SELECT type, COALESCE(motif,'OK') AS statut, count(*) FROM m GROUP BY ALL ORDER BY 1,2").fetchall())
+print(
+    base.sql(
+        "SELECT type, COALESCE(motif,'OK') AS statut, count(*) FROM m GROUP BY ALL ORDER BY 1,2"
+    ).fetchall()
+)

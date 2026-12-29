@@ -1,14 +1,17 @@
-import os, duckdb, psycopg
+import os
+import duckdb
+import psycopg
 from pathlib import Path
 from dotenv import load_dotenv
+
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 LAC = os.environ.get("LAC", "./lac")
 d = duckdb.connect()
-aws_access_id=os.getenv('AWS_ACCESS_ID_KEY')
-aws_secret_access_key=os.getenv('AWS_SECRET_ACCESS_KEY')
-aws_session_key=os.getenv('AWS_SESSION_TOKEN')
-aws_default_region =os.getenv('AWS_DEFAULT_REGION')
+aws_access_id = os.getenv("AWS_ACCESS_ID_KEY")
+aws_secret_access_key = os.getenv("AWS_SECRET_ACCESS_KEY")
+aws_session_key = os.getenv("AWS_SESSION_TOKEN")
+aws_default_region = os.getenv("AWS_DEFAULT_REGION")
 base = duckdb.connect()
 lignes = d.sql(f"""
   SELECT md5(concat_ws('|', type, zone, coalesce(pollutant,''), coalesce(section_id,''), horodatage)),
@@ -19,5 +22,7 @@ lignes = d.sql(f"""
 with psycopg.connect(os.environ["ENTREPOT_URL"]) as c:
     c.cursor().executemany(
         "INSERT INTO stg_mesure VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
-        "ON CONFLICT (mesure_id) DO NOTHING", lignes)
+        "ON CONFLICT (mesure_id) DO NOTHING",
+        lignes,
+    )
 print(len(lignes), "lignes lues")

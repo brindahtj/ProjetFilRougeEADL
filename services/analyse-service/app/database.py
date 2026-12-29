@@ -15,7 +15,6 @@ def pearson_correlation(x: list[float], y: list[float]) -> float | None:
     """Calcule la corrélation de Pearson."""
     if not x or not y or len(x) != len(y):
         return None
-    n = len(x)
     mean_x = mean(x)
     mean_y = mean(y)
     num = sum((xi - mean_x) * (yi - mean_y) for xi, yi in zip(x, y))
