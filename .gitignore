@@ -1,3 +1,6 @@
 .env
 Archive/MoteurCorrelation/.venv
 Archive/Api_ingestion/.venv
+**/.terraform/
+*.tfstate
+*.tfstate.*
