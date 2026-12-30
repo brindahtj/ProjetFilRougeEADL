@@ -8,3 +8,5 @@ opentelemetry-distro
 opentelemetry-exporter-otlp
 opentelemetry-instrumentation-fastapi
 opentelemetry-instrumentation-pika
+pytest
+pytest-cov

@@ -1,3 +1,5 @@
 pika
 requests
 pydantic
+pytest
+pytest-cov
