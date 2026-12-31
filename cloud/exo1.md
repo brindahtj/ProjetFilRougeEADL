@@ -69,8 +69,8 @@ Ce document rassemble l'ensemble des commandes nécessaires pour valider les 4 �
 ### Option A — AWS CLI / AWS Academy (Mode C : AWS Réel)
 
 #### 1.1. Démarrer l'instance EC2 (Ubuntu 22.04)
-```bash
 # Lancement d'une instance t3.medium ou r6i.2xlarge selon le sujet IoT
+```
 aws ec2 run-instances \
     --image-id ami-0abc123456789def0 \
     --instance-type t3.medium \
@@ -79,8 +79,9 @@ aws ec2 run-instances \
     --subnet-id subnet-0abc1234 \
     --security-group-ids sg-0abc1234 \
     --tag-specifications 'ResourceType=instance,Tags=[{Key=Group,Value=smart-city},{Key=Name,Value=sc-ingest-vm}]'
-  1.2. (Optionnel) Créer et attacher un disque EBS gp3 pour le stockage IoT (Slide 10)
-    # 1. Création d'un volume EBS gp3 de 100 Go avec 6000 IOPS
+```
+#### 1.2. (Optionnel) Créer et attacher un disque EBS gp3 pour le stockage IoT (Slide 10)
+# 1. Création d'un volume EBS gp3 de 100 Go avec 6000 IOPS
 aws ec2 create-volume \
     --volume-type gp3 \
     --size 100 \
@@ -95,8 +96,8 @@ aws ec2 attach-volume \
     --instance-id i-0abc123456789def0 \
     --device /dev/sdf
 
-    Option B — VPS Local / Docker (Mode A : VPS mis à disposition)
-    # Connexion au VPS de groupe
+### Option B — VPS Local / Docker (Mode A : VPS mis à disposition)
+# Connexion au VPS de groupe
 ssh ubuntu@bc04.vps.example
 
 # Démarrage d'un conteneur Ubuntu 22.04 simulant la VM
