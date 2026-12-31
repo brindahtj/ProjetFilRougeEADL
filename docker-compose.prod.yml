@@ -246,26 +246,6 @@ services:
       - "4317:4317"   # OTLP gRPC (utilisé par ingestion-service)
 
     networks: [urbanhub-monitoring, urbanhub-app]
-  terraform:
-    environment:
-    - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
-    - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-    - AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN}  
-    volumes:
-      - ./terraform:/terraform
-      - ./ansible:/ansible      # local_file ecrit l inventaire ici
-      - ~/.ssh/id_ed25519.pub:/root/.ssh/id_ed25519.pub:ro
-      - ${XDG_RUNTIME_DIR:-/run/user/1034}/docker.sock:/var/run/docker.sock
-    working_dir: /terraform
-    networks: [urbanhub-front]
-
-
-  ansible:
-    volumes:
-      - ./ansible:/ansible
-      - ~/.ssh:/root/.ssh:ro
-    working_dir: /ansible
-    networks: [urbanhub-app]
   postgres_dw:
     image: postgres:16
     container_name: urbanhub_postgres_dw

@@ -1,0 +1,12 @@
+# A fusionner dans prometheus.yml (ne pas remplacer le fichier).
+rule_files:
+  - /etc/prometheus/alerts-host.yml
+
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets: ["host.docker.internal:9100"]
+
+# Dans docker-compose.yml, sur le service prometheus :
+#   extra_hosts: ["host.docker.internal:host-gateway"]
+#   volumes: - ./monitoring/alerts-host.yml:/etc/prometheus/alerts-host.yml:ro

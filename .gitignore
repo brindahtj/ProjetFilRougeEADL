@@ -2,5 +2,11 @@
 Archive/MoteurCorrelation/.venv
 Archive/Api_ingestion/.venv
 **/.terraform/
+# --- IaC UrbanHub ---
+.secrets/
+.terraform/
 *.tfstate
 *.tfstate.*
+terraform.tfstate.d/
+terraform/tfplan*
+ansible/inventory/*.ini

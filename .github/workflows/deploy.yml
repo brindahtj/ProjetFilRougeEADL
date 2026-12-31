@@ -1,0 +1,61 @@
+# .github/workflows/deploy.yml : un seul deploiement, appele par chaque CI de service
+name: Deploy VPS
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps        # jamais deux deploiements en meme temps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Fichiers suivis par Git uniquement : pas de clone sur le VPS
+      - name: Preparer l'archive
+        run: |
+          git archive -o deploy.tar HEAD docker-compose.prod.yml Makefile terraform ansible \
+            prometheus.yml grafana logstash tempo
+
+      - name: Envoyer sur le VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: deploy.tar
+          target: /opt/brendah/urbanhub
+
+      - name: Deployer
+        uses: appleboy/ssh-action@v1
+        env:
+          ENV_PROD: ${{ secrets.ENV_PROD }}   # contenu complet du .env de production
+          GHCR_USER: ${{ secrets.GHCR_USER }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          PUBLIC_HOST: ${{ secrets.VPS_HOST }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          envs: ENV_PROD,GHCR_USER,GHCR_TOKEN,PUBLIC_HOST
+          script: |
+            set -e
+            cd /opt/brendah/urbanhub
+            export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock
+            tar -xf deploy.tar && rm deploy.tar
+            (umask 077; printf '%s\n' "$ENV_PROD" > .env)
+            docker compose -f docker-compose.prod.yml config -q
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            docker compose -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.prod.yml up -d
+            make deploy ENV=dev VPS_HOST="$PUBLIC_HOST"
+            make deploy ENV=prod VPS_HOST="$PUBLIC_HOST"
+
+      - name: Health check de l'ingestion
+        run: |
+          curl -fsS --retry 10 --retry-delay 3 --retry-all-errors \
+            "http://${{ secrets.VPS_HOST }}:8005/health"

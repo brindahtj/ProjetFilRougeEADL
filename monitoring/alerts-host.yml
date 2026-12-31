@@ -1,0 +1,23 @@
+groups:
+  - name: host
+    rules:
+      - alert: HostCpuHigh
+        expr: 100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[2m]))) > 80
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "CPU > 80 % pendant 2 min"}
+      - alert: HostMemoryHigh
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 85
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Memoire > 85 % pendant 2 min"}
+      - alert: HostNetworkHigh
+        expr: sum(rate(node_network_receive_bytes_total{device!="lo"}[2m])) > 10e6
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Reception reseau > 10 Mo/s pendant 2 min"}
+      - alert: NodeExporterDown
+        expr: up{job="node"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "Node Exporter injoignable"}

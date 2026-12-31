@@ -10,19 +10,39 @@ terraform {
 
 provider "docker" {}
 
+# Une image taguee par environnement : detruire dev ne touche pas a prod.
 resource "docker_image" "urbanhub_base" {
-  name = "urbanhub-web-base:v1"
+  name = "urbanhub-web-base:${var.environment}"
   build {
     context = "${path.module}/image"
   }
 }
 
 resource "docker_container" "web" {
-  name  = "smart-city-web"
+  name  = "${var.name_prefix}-${var.environment}"
   image = docker_image.urbanhub_base.image_id
+  env   = ["ENVIRONMENT=${var.environment}"]
 
+  # Port 80 du conteneur publie sur le VPS.
+  ports {
+    internal = 80
+    external = var.web_port
+  }
+
+  # La cle publique est deposee a la creation : sa partie privee
+  # est celle qu'Ansible utilisera.
+  upload {
+    file    = "/root/.ssh/authorized_keys"
+    content = file(var.ssh_public_key_path)
+  }
+
+  # app : reseau interne du projet
   networks_advanced {
-    name = "urbanhub-app"
+    name = var.app_network
+  }
+  # front : indispensable si "app" est internal (port publie, apt)
+  networks_advanced {
+    name = var.front_network
   }
 
   labels {
@@ -30,12 +50,19 @@ resource "docker_container" "web" {
     value = "UrbanHub-IaC"
   }
   labels {
+    label = "Environnement"
+    value = var.environment
+  }
+  labels {
     label = "housekeeping"
     value = "destroy-en-fin-de-seance"
   }
-}
 
-output "ip_privee" {
-  value       = docker_container.web.network_data[0].ip_address
-  description = "Adresse IP interne du conteneur sur urbanhub-app"
+  lifecycle {
+    # Empeche d'appliquer prod.tfvars dans le workspace dev.
+    precondition {
+      condition     = terraform.workspace == var.environment
+      error_message = "Le workspace Terraform ne correspond pas a la variable environment."
+    }
+  }
 }

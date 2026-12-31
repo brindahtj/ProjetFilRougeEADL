@@ -1,262 +1,34 @@
-networks:
-  urbanhub-front:
-    driver: bridge
-  urbanhub-app:
-    driver: bridge
-    internal: true      # aucun accès direct depuis l'extérieur du VPS
-  urbanhub-db:
-    driver: bridge
-    internal: true      # base isolée, accessible uniquement par les services qui en ont besoin
-  urbanhub-monitoring:
-    driver: bridge
+# Outils IaC, lances a la demande par le Makefile.
+# Les chemins sont relatifs au dossier terraform/.
+name: urbanhub-iac
+
 services:
-  postgres:
-    image: postgres:16
-    container_name: urbanhub_postgres
-    environment:
-      POSTGRES_DB: urbanhub
-      POSTGRES_USER: urbanhub_user
-      POSTGRES_PASSWORD: urbanhub_password
-    ports:
-      - "5438:5432"
+  terraform:
+    image: hashicorp/terraform:1.9
+    working_dir: /workspace
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U urbanhub_user -d urbanhub"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks: [urbanhub-db]
+      - .:/workspace
+      - ../.secrets:/secrets:ro
+      - ${DOCKER_SOCK:?lancer via make}:/var/run/docker.sock
+    networks:
+      - front
 
-  rabbitmq:
-    image: rabbitmq:3.13-management
-    container_name: rabbitmq
-    environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    healthcheck:
-      test: [ "CMD", "rabbitmq-diagnostics", "ping" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 120s
-    networks: [urbanhub-app]
-  simulator:
-    build: ../sensor-simulator
-    container_name: urbanhub_simulator
-    environment:
-      RABBITMQ_USER: ${RABBITMQ_USER}
-      RABBITMQ_PASS: ${RABBITMQ_PASS}
-      RABBITMQ_VHOST: ${RABBITMQ_VHOST}
-      RABBITMQ_QUEUE: ${RABBITMQ_QUEUE}
-      RABBITMQ_HOST: ${RABBITMQ_HOST}
-      RABBITMQ_PORT: ${RABBITMQ_PORT}
-      INGESTION_API_URL: ${INGESTION_API_URL}
-      MEASUREMENTS_PER_SECOND: ${MEASUREMENTS_PER_SECOND}
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-    networks: [urbanhub-app]
-
-  pgadmin:
-    image: dpage/pgadmin4:8
-    container_name: urbanhub_pgadmin
-    environment:
-      PGADMIN_DEFAULT_EMAIL: admin@urbanhub.local
-      PGADMIN_DEFAULT_PASSWORD: admin
-    ports:
-      - "5050:80"
-    depends_on:
-      - postgres
-    networks: [urbanhub-app, urbanhub-db]
-
-  ingestion:
+  ansible:
     build:
-      context: ../services/ingestion-service
-      dockerfile: ../services/ingestion-service/Dockerfile
-    environment:
-      RABBITMQ_USER: ${RABBITMQ_USER}
-      RABBITMQ_PASS: ${RABBITMQ_PASS}
-      RABBITMQ_QUEUE: ${RABBITMQ_QUEUE}
-      RABBITMQ_HOST: ${RABBITMQ_HOST}
-      RABBITMQ_PORT: ${RABBITMQ_PORT}
-      VALIDATION_SERVICE_URL: http://validation:8002
-    ports:
-      - "8005:8005"
+      context: ./tools
+      dockerfile: ansible.Dockerfile
+    working_dir: /ansible
     volumes:
-      - ingestion_logs:/var/log/app
-    depends_on:
-      validation:
-        condition: service_started
-      rabbitmq:
-        condition: service_healthy
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8005 --reload
-    networks: [urbanhub-app, urbanhub-front]
+      - ../ansible:/ansible
+      - ../.secrets:/secrets:ro
+    networks:
+      - app
+      - front
 
-  validation:
-    build:
-      context: ../services/validation-service
-      dockerfile: ../services/validation-service/Dockerfile
-    environment:
-      RABBITMQ_HOST: ${RABBITMQ_HOST}
-      RABBITMQ_PORT: ${RABBITMQ_PORT}
-      RABBITMQ_USER: ${RABBITMQ_USER}
-      RABBITMQ_PASS: ${RABBITMQ_PASS}
-      RABBITMQ_QUEUE: ${RABBITMQ_QUEUE}
-      EXCHANGE: ${RABBITMQ_EXCHANGE}
-    ports:
-      - "8002:8002"
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8002 --reload
-    networks: [urbanhub-app]
-
-  notification:
-    build:
-      context: ../services/notification-service
-      dockerfile: ../services/notification-service/Dockerfile
-    container_name: notification_service
-    environment:
-      RABBITMQ_HOST: rabbitmq
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-    networks: [urbanhub-app, urbanhub-front]   # front pour sortir vers le CSU externe
-
-  association:
-    build:
-      context: ../services/association-service
-      dockerfile: ../services/association-service/Dockerfile
-    environment:
-      RABBITMQ_HOST: rabbitmq
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-    command: python -m src.subcriber
-    networks: [urbanhub-app]
-  analyse:
-    build:
-      context: ../services/analyse-service
-      dockerfile: ../services/analyse-service/Dockerfile
-    environment:
-      RABBITMQ_HOST: rabbitmq
-      POSTGRES_HOST: postgres
-    ports:
-      - "8003:8003"
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8003 --reload
-    networks: [urbanhub-app, urbanhub-db]
-
-  detection:
-    build:
-      context: ../services/detection-service
-      dockerfile: ../services/detection-service/Dockerfile
-    environment:
-      RABBITMQ_HOST: rabbitmq
-      REFERENTIAL_URL: http://referential:8001
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-      referential:
-        condition: service_started
-    networks: [urbanhub-app]
-    command: python -m src.consumer
-  referential:
-    build:
-      context: ../services/referential-service
-      dockerfile: ../services/referential-service/Dockerfile
-    container_name: referential_service
-    ports:
-      - "8001:8001"
-    environment:
-      POSTGRES_HOST: postgres
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks: [urbanhub-app, urbanhub-db]
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: prometheus
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--web.enable-lifecycle'
-    networks: [urbanhub-monitoring, urbanhub-app]
-  grafana:
-    image: grafana/grafana:latest
-    container_name: grafana
-    ports:
-      - "3032:3000"
-    volumes:
-      - ./grafana/provisioning/alerting/alerting.yml:/etc/grafana/provisioning/alerting/alerting.yml
-      - ./grafana/provisioning/alerting/alerts.yml:/etc/grafana/provisioning/alerting/alerts.yml
-      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
-      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
-      - grafana-data:/var/lib/grafana
-
-
-    environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
-    networks: [urbanhub-monitoring]
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
-    container_name: urbanhub_elasticsearch
-    environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false          # pas de sécurité, exercice only
-      - "ES_JAVA_OPTS=-Xms256m -Xmx256m"         # limite mémoire raisonnable
-    ports:
-      - "9223:9200"
-    volumes:
-      - es_data:/usr/share/elasticsearch/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 40s
-    hostname: elasticsearch
-    extra_hosts:
-      - "elasticsearch:127.0.0.1"
-    networks: [urbanhub-monitoring]
-  logstash:
-    image: docker.elastic.co/logstash/logstash:8.15.0
-    container_name: urbanhub_logstash
-    volumes:
-      - ingestion_logs:/var/log/app:ro
-      - ./logstash/logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro
-    depends_on:
-      elasticsearch:
-        condition: service_healthy
-    networks: [urbanhub-monitoring, urbanhub-app]
-
-  tempo:
-    image: grafana/tempo:latest
-    container_name: tempo
-    command: [ "-config.file=/etc/tempo.yml" ]
-    volumes:
-      - ./tempo/tempo.yml:/etc/tempo.yml
-    ports:
-      - "3200:3200"   # UI/API Tempo (utilisé par le datasource Grafana)
-      - "4317:4317"   # OTLP gRPC (utilisé par ingestion-service)
-
-    networks: [urbanhub-monitoring, urbanhub-app]
-
-
-volumes:
-  postgres_data:
-  rabbitmq_data:
-  grafana-data:
-  ingestion_logs:
-  es_data:
+networks:
+  app:
+    name: urbanhub-app
+    external: true
+  front:
+    name: urbanhub-front
+    external: true
