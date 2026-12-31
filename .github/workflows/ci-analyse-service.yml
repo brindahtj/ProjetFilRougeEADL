@@ -2,12 +2,12 @@ name: CI Analyse Service
 
 on:
   push:
-    branches: [main, branch-brinda]
+    branches: [main, branch-brinda, exos_iac]
     paths:
       - 'services/analyse-service/**'
       - '.github/workflows/ci-analyse-service.yml'
   pull_request:
-    branches: [main, branch-brinda]
+    branches: [main, branch-brinda, exos_iac]
     paths:
       - 'services/analyse-service/**'
       - '.github/workflows/ci-analyse-service.yml'

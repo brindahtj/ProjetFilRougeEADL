@@ -2,12 +2,12 @@ name: CI Validation Service
 
 on:
   push:
-    branches: [main, branch-brinda]
+    branches: [main, branch-brinda, exos_iac]
     paths:
       - 'services/validation-service/**'
       - '.github/workflows/ci-validation-service.yml'
   pull_request:
-    branches: [main, branch-brinda]
+    branches: [main, branch-brinda, exos_iac]
     paths:
       - 'services/validation-service/**'
       - '.github/workflows/ci-validation-service.yml'

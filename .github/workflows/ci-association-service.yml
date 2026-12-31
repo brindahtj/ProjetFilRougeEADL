@@ -2,12 +2,12 @@ name: CI Association Service
 
 on:
   push:
-    branches: [main, branch-brinda]
+    branches: [main, branch-brinda, exos_iac]
     paths:
       - 'services/association-service/**'
       - '.github/workflows/ci-association-service.yml'
   pull_request:
-    branches: [main, branch-brinda]
+    branches: [main, branch-brinda, exos_iac]
     paths:
       - 'services/association-service/**'
       - '.github/workflows/ci-association-service.yml'
