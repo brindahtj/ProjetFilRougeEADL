@@ -195,55 +195,7 @@ jobs:
           fail_action: true
           cmd_options: '-a -j -c zap.conf' # Configuration pour fail sur vulnérabilités HIGH
   deploy-production:
-      needs: build-and-push
-      if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-      runs-on: ubuntu-latest
-      steps:
-        - name: Copier la configuration Compose sur le VPS
-          uses: appleboy/scp-action@v0.1.7
-          with:
-            host: ${{ secrets.VPS_HOST }}
-            username: ${{ secrets.VPS_USER }}
-            key: ${{ secrets.VPS_SSH_KEY }}
-            source: "docker-compose.prod.yml"
-            target: "/opt/urbanhub"
-
-        - name: Deploy via SSH
-          uses: appleboy/ssh-action@v1
-          env:
-            POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
-            POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-            RABBITMQ_USER: ${{ secrets.RABBITMQ_USER }}
-            RABBITMQ_PASS: ${{ secrets.RABBITMQ_PASS }}
-            GHCR_USER: ${{ secrets.GHCR_USER }}
-            GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
-            envs: POSTGRES_USER,POSTGRES_PASSWORD,RABBITMQ_USER,RABBITMQ_PASS,GHCR_USER,GHCR_TOKEN
-            script: |
-              set -e
-              cd /opt/urbanhub
-              umask 077
-              cat > .env <<EOF
-              POSTGRES_USER=$POSTGRES_USER
-              POSTGRES_PASSWORD=$POSTGRES_PASSWORD
-              RABBITMQ_USER=$RABBITMQ_USER
-              RABBITMQ_PASS=$RABBITMQ_PASS
-              EOF
-              printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-              docker compose -f docker-compose.prod.yml pull
-              docker compose -f docker-compose.prod.yml up -d
-
-          with:
-            host: ${{ secrets.VPS_HOST }}
-            username: ${{ secrets.VPS_USER }}
-            key: ${{ secrets.VPS_SSH_KEY }}
-            script: |
-              set -e
-              cd /opt/urbanhub
-              echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-              docker compose -f docker-compose.prod.yml pull
-              docker compose -f docker-compose.prod.yml up -d
-
-        - name: Health check post-déploiement
-          run: |
-            sleep 15
-            curl -f http://${{ secrets.VPS_HOST }}:8005/health || echo "⚠️ Health check ingestion a échoué"
+    needs: [build-and-push, deploy-staging-and-dast]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
